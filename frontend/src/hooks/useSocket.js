@@ -16,7 +16,9 @@ export default function useSocket({
 
   // Keep callbacks in refs so handlers always use latest version
   const cbRef = useRef({});
-  cbRef.current = { onRoomJoined, onRoomLeft, onQuizLaunched, onQuizResult, onQuizEnded };
+  useEffect(() => {
+    cbRef.current = { onRoomJoined, onRoomLeft, onQuizLaunched, onQuizResult, onQuizEnded };
+  });
 
   useEffect(() => {
     if (!sessionId || !accessToken) return;
@@ -32,7 +34,7 @@ export default function useSocket({
     socket.on('quiz:ended', () => cbRef.current.onQuizEnded?.());
 
     return () => socket.disconnect();
-  }, [sessionId, accessToken]);
+  }, [sessionId, accessToken, name]);
 
   const launchQuiz = (quiz) => socketRef.current?.emit('quiz:launch', { sessionId, quiz });
   const submitQuiz = (result) => socketRef.current?.emit('quiz:submit', { sessionId, result });

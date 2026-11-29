@@ -7,6 +7,18 @@ export const createLiveSession = (data) => prisma.liveSession.create({ data });
 export const findLiveSessionWithClass = (id) =>
   prisma.liveSession.findUnique({ where: { id }, include: { class: true } });
 
+// Buổi live đang mở của lớp (chưa kết thúc, bắt đầu trong vòng 12h)
+export const findActiveSessionByClass = (classId) =>
+  prisma.liveSession.findFirst({
+    where: {
+      classId,
+      endAt: null,
+      startAt: { gte: new Date(Date.now() - 12 * 3600 * 1000) },
+    },
+    orderBy: { startAt: "desc" },
+    include: { class: true },
+  });
+
 export const upsertAttendance = ({ sessionId, userId, status, joinedAt, durationMin, agoraUid }) =>
   prisma.sessionAttendance.upsert({
     where: { sessionId_userId: { sessionId, userId } },

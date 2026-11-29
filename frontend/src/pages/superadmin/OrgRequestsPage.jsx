@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Inbox, Check, X, Eye } from 'lucide-react';
 import { getOrgRequests, approveOrgRequest, rejectOrgRequest } from '../../api/platform.api';
 import Badge from '../../components/ui/Badge';
@@ -21,14 +21,14 @@ export default function OrgRequestsPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true);
     getOrgRequests(filter === 'ALL' ? {} : { status: filter })
       .then((r) => setRequests(r.data || []))
       .finally(() => setLoading(false));
-  };
+  }, [filter]);
 
-  useEffect(() => { load(); }, [filter]);
+  useEffect(() => { load(); }, [load]);
 
   const handleApprove = async () => {
     setBusy(true);

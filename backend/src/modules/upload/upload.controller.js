@@ -67,11 +67,32 @@ export const uploadDocument = async (req, res, next) => {
   try {
     if (!req.file) throw new ApiError(400, "No file uploaded");
     if (isCloudinaryConfigured()) {
-      const result = await streamUpload(req.file.buffer, { resource_type: "raw", folder: orgFolder(req, "documents") });
+      const resourceType = req.file.mimetype === "application/pdf" ? "image" : "raw";
+      const result = await streamUpload(req.file.buffer, { resource_type: resourceType, folder: orgFolder(req, "documents") });
       return res.json({ url: result.secure_url, publicId: result.public_id, fileType: req.file.mimetype, fileSize: req.file.size, provider: "cloudinary" });
     }
     const url = saveLocal(req.file, orgFolder(req, "documents"));
     res.json({ url, fileType: req.file.mimetype, fileSize: req.file.size, provider: "local" });
+  } catch (e) { next(e); }
+};
+
+export const uploadFile = async (req, res, next) => {
+  try {
+    if (!req.file) throw new ApiError(400, "No file uploaded");
+    const isImage = req.file.mimetype.startsWith("image/");
+    if (isCloudinaryConfigured()) {
+      const result = await streamUpload(req.file.buffer, {
+        resource_type: isImage ? "image" : "raw",
+        folder: orgFolder(req, "files"),
+      });
+      return res.json({
+        url: result.secure_url, publicId: result.public_id,
+        fileName: req.file.originalname, fileType: req.file.mimetype, fileSize: req.file.size,
+        isImage, provider: "cloudinary",
+      });
+    }
+    const url = saveLocal(req.file, orgFolder(req, "files"));
+    res.json({ url, fileName: req.file.originalname, fileType: req.file.mimetype, fileSize: req.file.size, isImage, provider: "local" });
   } catch (e) { next(e); }
 };
 

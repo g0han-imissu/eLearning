@@ -35,6 +35,9 @@ export const initSocket = (httpServer) => {
   });
 
   io.on("connection", (socket) => {
+    // Phòng cá nhân — nhận thông báo tin nhắn mới ở mọi trang
+    socket.join(userRoom(socket.user.organizationId, socket.user.userId));
+
     socket.on("join-room", async ({ sessionId, name }) => {
       // Session phải thuộc organization của user — chặn join chéo tenant
       const session = await prismaAdmin.liveSession.findFirst({
@@ -88,3 +91,12 @@ export const initSocket = (httpServer) => {
 };
 
 export const getIO = () => io;
+
+// Tên phòng do server tính — client không kiểm soát được
+export const userRoom = (orgId, userId) => `org:${orgId}:user:${userId}`;
+
+// Đẩy sự kiện tới danh sách user (bỏ qua nếu socket chưa khởi tạo)
+export const emitToUsers = (orgId, userIds, event, payload) => {
+  if (!io) return;
+  for (const uid of userIds) io.to(userRoom(orgId, uid)).emit(event, payload);
+};

@@ -26,7 +26,10 @@ export default function ImportJobsModal({ onClose, onChanged }) {
     getImportJobs().then(r => setJobs(r.data || [])).finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const handleRollback = async () => {
     try {

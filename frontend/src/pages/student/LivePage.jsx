@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Mic, MicOff, Video, VideoOff, PhoneOff, AlertCircle, Users } from 'lucide-react';
 import { joinSession } from '../../api/live.api';
+import { saveLiveQuizResult } from '../../api/student.api';
 import useAgora from '../../hooks/useAgora';
 import useSocket from '../../hooks/useSocket';
 import VideoTile from '../../components/LiveRoom/VideoTile';
@@ -31,8 +32,11 @@ export default function StudentLivePage() {
     enabled: !!agoraInfo,
   });
 
+  // sessionId thật do backend trả về (URL có thể chứa classId)
+  const realSessionId = agoraInfo?.sessionId || null;
+
   const { submitQuiz } = useSocket({
-    sessionId,
+    sessionId: realSessionId,
     name: user?.fullName,
     onQuizLaunched: (quiz) => { setActiveQuiz(quiz); setQuizDone(false); },
     onQuizResult: () => {},
@@ -42,6 +46,16 @@ export default function StudentLivePage() {
   const handleSubmitQuiz = (result) => {
     submitQuiz(result);
     setQuizDone(true);
+    // Lưu lịch sử để xem lại trong tab Quiz của lớp (lỗi lưu không chặn luồng live)
+    saveLiveQuizResult({
+      sessionId: realSessionId || sessionId,
+      title: activeQuiz?.title || 'Quiz live',
+      quizSnapshot: activeQuiz,
+      answers: result.answers,
+      correct: result.correct,
+      total: result.total,
+      scorePercent: result.scorePercent,
+    }).catch(() => {});
   };
 
   const handleToggleMic = () => { toggleMic(); setMicOn(v => !v); };

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { User } from 'lucide-react';
 
-export default function VideoTile({ user, videoTrack, audioTrack, isLocal, label, highlight = false }) {
+export default function VideoTile({ user, videoTrack, isLocal, label, highlight = false }) {
   const containerRef = useRef(null);
   const track = isLocal ? videoTrack : user?.videoTrack;
 

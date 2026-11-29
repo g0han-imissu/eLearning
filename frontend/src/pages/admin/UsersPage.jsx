@@ -32,7 +32,13 @@ export default function UsersPage() {
     getUsers({ search }).then(r => setUsers(r.data || [])).finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, [search]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      getUsers({ search }).then(r => setUsers(r.data || [])).finally(() => setLoading(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const handleStatus = async (user) => {
     const next = user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';

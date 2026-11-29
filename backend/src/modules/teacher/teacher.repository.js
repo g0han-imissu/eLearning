@@ -1,11 +1,18 @@
 import prisma from "../../lib/prisma.js";
 
+const ACTIVE_ENROLLMENT_STATUSES = ["ENROLLED", "IN_PROGRESS", "COMPLETED"];
+
 export const findClassesByTeacher = (teacherId) =>
   prisma.class.findMany({
     where: { teacherId },
     include: {
       course: { include: { program: true } },
-      _count: { select: { enrollments: true, liveSessions: true } },
+      _count: {
+        select: {
+          enrollments: { where: { status: { in: ACTIVE_ENROLLMENT_STATUSES } } },
+          liveSessions: true,
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -15,7 +22,7 @@ export const findAssignedClass = (classId, teacherId) =>
 
 export const findEnrollmentsByClass = (classId) =>
   prisma.enrollment.findMany({
-    where: { classId },
+    where: { classId, status: { in: ACTIVE_ENROLLMENT_STATUSES } },
     include: { student: { select: { id: true, email: true, fullName: true, status: true, createdAt: true } } },
     orderBy: { createdAt: "desc" },
   });

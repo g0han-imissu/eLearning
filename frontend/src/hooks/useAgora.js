@@ -58,7 +58,7 @@ export default function useAgora({ appId, token, channel, uid, enabled }) {
         let audioTrack, videoTrack;
         try {
           [audioTrack, videoTrack] = await AgoraRTC.createMicrophoneAndCameraTracks();
-        } catch (e) {
+        } catch {
           // Try camera-only if mic fails
           try {
             videoTrack = await AgoraRTC.createCameraVideoTrack();

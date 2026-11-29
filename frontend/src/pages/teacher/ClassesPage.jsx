@@ -1,8 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Video, Users, Calendar, CheckCircle, XCircle, Bell, BarChart2, Award, BookOpen } from 'lucide-react';
+import { Video, Users, Calendar, CheckCircle, XCircle, Bell, BarChart2, Award, BookOpen, ClipboardList, Megaphone } from 'lucide-react';
 import { getMyClasses, getClassStudents, getClassRequests, handleEnrollmentRequest } from '../../api/teacher.api';
 import Modal from '../../components/ui/Modal';
+import AssignmentsModal from '../../components/teacher/AssignmentsModal';
+import AnnouncementsModal from '../../components/teacher/AnnouncementsModal';
 
 function ProgressBar({ value }) {
   return (
@@ -22,6 +24,8 @@ export default function TeacherClassesPage() {
   const [studentsModal, setStudentsModal] = useState(null);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [expandedClass, setExpandedClass] = useState(null);
+  const [assignmentsModal, setAssignmentsModal] = useState(null);
+  const [announcementsModal, setAnnouncementsModal] = useState(null);
   const navigate = useNavigate();
 
   const load = useCallback(async () => {
@@ -151,6 +155,21 @@ export default function TeacherClassesPage() {
                       <BarChart2 size={14} />Quản lý học viên
                     </button>
 
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => setAssignmentsModal(cls)}
+                        className="flex items-center justify-center gap-1.5 bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-semibold rounded-xl py-2.5 transition-colors"
+                      >
+                        <ClipboardList size={13} />Bài tập
+                      </button>
+                      <button
+                        onClick={() => setAnnouncementsModal(cls)}
+                        className="flex items-center justify-center gap-1.5 bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-semibold rounded-xl py-2.5 transition-colors"
+                      >
+                        <Megaphone size={13} />Thông báo
+                      </button>
+                    </div>
+
                     <button
                       onClick={() => navigate(`/teacher/live/${cls.id}`)}
                       className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-500 to-violet-600 hover:brightness-110 text-white text-xs font-semibold rounded-xl py-2.5 transition-colors"
@@ -246,6 +265,9 @@ export default function TeacherClassesPage() {
           )}
         </Modal>
       )}
+
+      {assignmentsModal && <AssignmentsModal classItem={assignmentsModal} onClose={() => setAssignmentsModal(null)} />}
+      {announcementsModal && <AnnouncementsModal classItem={announcementsModal} onClose={() => setAnnouncementsModal(null)} />}
     </div>
   );
 }

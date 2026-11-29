@@ -36,10 +36,32 @@ const toAgoraUid = (userId) => {
 };
 
 export const joinSession = async ({ sessionId, user }) => {
-  const session = await repo.findLiveSessionWithClass(sessionId);
-  if (!session) throw new ApiError(404, "Session not found");
-
+  // Chấp nhận cả sessionId lẫn classId (các nút "Vào live" điều hướng bằng classId):
+  // - GV/Admin vào bằng classId: tìm buổi live đang mở, chưa có thì tự tạo
+  // - SV vào bằng classId: tìm buổi live đang mở; chưa có → báo chưa bắt đầu
+  let session = await repo.findLiveSessionWithClass(sessionId);
   const isTeacherOrAdmin = user.roles.includes("ORG_ADMIN") || user.roles.includes("TEACHER");
+
+  if (!session) {
+    const classItem = await repo.findClassById(sessionId);
+    if (!classItem) throw new ApiError(404, "Session not found");
+
+    session = await repo.findActiveSessionByClass(classItem.id);
+    if (!session) {
+      if (!isTeacherOrAdmin) {
+        throw new ApiError(404, "Buổi học trực tuyến chưa bắt đầu. Vui lòng chờ giảng viên mở phòng.");
+      }
+      if (classItem.teacherId !== user.id && !user.roles.includes("ORG_ADMIN")) {
+        throw new ApiError(403, "You can only start session for assigned classes");
+      }
+      const created = await repo.createLiveSession({
+        classId: classItem.id,
+        title: `Buổi học trực tiếp ${new Date().toLocaleDateString("vi-VN")}`,
+        startAt: new Date(),
+      });
+      session = await repo.findLiveSessionWithClass(created.id);
+    }
+  }
 
   if (!isTeacherOrAdmin) {
     const enrollment = await repo.findEnrollmentByClassAndStudent(session.classId, user.id);
@@ -50,7 +72,7 @@ export const joinSession = async ({ sessionId, user }) => {
     throw new ApiError(500, "Agora is not configured");
   }
 
-  const channelName = sessionId;
+  const channelName = session.id;
   const uid = toAgoraUid(user.id);
   const expireTs = Math.floor(Date.now() / 1000) + 2 * 3600; // 2 giờ
 
@@ -65,7 +87,7 @@ export const joinSession = async ({ sessionId, user }) => {
   );
 
   await repo.upsertAttendance({
-    sessionId,
+    sessionId: session.id,
     userId: user.id,
     status: "PRESENT",
     joinedAt: new Date(),
@@ -73,7 +95,8 @@ export const joinSession = async ({ sessionId, user }) => {
     agoraUid: uid,
   });
 
-  return { token, channelName, appId: agoraAppId, uid };
+  // sessionId thật — frontend dùng để join phòng socket (nhận quiz realtime)
+  return { token, channelName, appId: agoraAppId, uid, sessionId: session.id, classId: session.classId };
 };
 
 export const markAttendance = async ({ body, user }) => {

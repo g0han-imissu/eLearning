@@ -6,11 +6,11 @@ import { verifyEmail } from '../../api/auth.api';
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
-  const [status, setStatus] = useState('loading'); // loading | success | error
-  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState(token ? 'loading' : 'error'); // loading | success | error
+  const [message, setMessage] = useState(token ? '' : 'Liên kết không hợp lệ.');
 
   useEffect(() => {
-    if (!token) { setStatus('error'); setMessage('Liên kết không hợp lệ.'); return; }
+    if (!token) return;
     verifyEmail(token)
       .then(r => { setStatus('success'); setMessage(r.data.message); })
       .catch(e => { setStatus('error'); setMessage(e.response?.data?.message || 'Xác nhận thất bại.'); });

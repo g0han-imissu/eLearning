@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
-import useAuthStore from '../stores/authStore';
+import { RequireAuth, RequireRole, RootRedirect } from './guards';
 
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
@@ -32,21 +32,10 @@ import TeacherCoursePreferences from '../pages/teacher/CoursesPreferencePage';
 import StudentClasses from '../pages/student/ClassesPage';
 import StudentLecture from '../pages/student/LecturePage';
 import StudentLive from '../pages/student/LivePage';
+import StudentClassDetail from '../pages/student/ClassDetailPage';
 
+import MessagesPage from '../pages/MessagesPage';
 import ProfilePage from '../pages/ProfilePage';
-
-function RequireAuth({ children }) {
-  const token = useAuthStore((s) => s.accessToken);
-  if (!token) return <Navigate to="/login" replace />;
-  return children;
-}
-
-function RequireRole({ role, children }) {
-  const user = useAuthStore((s) => s.user);
-  const roles = Array.isArray(role) ? role : [role];
-  if (!roles.some((r) => user?.roles?.includes(r))) return <Navigate to="/login" replace />;
-  return children;
-}
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -89,6 +78,7 @@ const router = createBrowserRouter([
       { path: 'lectures', element: <TeacherLectures /> },
       { path: 'my-courses', element: <TeacherCoursePreferences /> },
       { path: 'live/:sessionId', element: <TeacherLive /> },
+      { path: 'messages', element: <MessagesPage /> },
       { path: 'profile', element: <ProfilePage /> },
     ],
   },
@@ -98,8 +88,10 @@ const router = createBrowserRouter([
     element: <RequireAuth><RequireRole role="STUDENT"><StudentLayout /></RequireRole></RequireAuth>,
     children: [
       { index: true, element: <StudentClasses /> },
+      { path: 'class/:classId', element: <StudentClassDetail /> },
       { path: 'lecture/:classId', element: <StudentLecture /> },
       { path: 'live/:sessionId', element: <StudentLive /> },
+      { path: 'messages', element: <MessagesPage /> },
       { path: 'profile', element: <ProfilePage /> },
     ],
   },
@@ -107,14 +99,5 @@ const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);
-
-function RootRedirect() {
-  const user = useAuthStore((s) => s.user);
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.roles?.includes('SUPER_ADMIN')) return <Navigate to="/super" replace />;
-  if (user.roles?.includes('ORG_ADMIN') || user.roles?.includes('ADMIN')) return <Navigate to="/admin" replace />;
-  if (user.roles?.includes('TEACHER')) return <Navigate to="/teacher" replace />;
-  return <Navigate to="/student" replace />;
-}
 
 export default router;

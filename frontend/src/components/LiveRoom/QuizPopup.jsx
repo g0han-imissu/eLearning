@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Clock, CheckCircle, Sparkles } from 'lucide-react';
 
 // Học sinh nhận được khi giảng viên phát quiz
@@ -9,18 +9,7 @@ export default function QuizPopup({ quiz, onSubmit }) {
   const [timeLeft, setTimeLeft] = useState(timeLimit);
   const [score, setScore] = useState(null);
 
-  useEffect(() => {
-    if (submitted) return;
-    const t = setInterval(() => {
-      setTimeLeft((s) => {
-        if (s <= 1) { clearInterval(t); handleSubmit(); return 0; }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [submitted]);
-
-  const handleSubmit = () => {
+  const handleSubmit = useCallback(() => {
     if (submitted) return;
     let correct = 0;
     const answers = quiz.questions.map((q, qi) => {
@@ -33,7 +22,18 @@ export default function QuizPopup({ quiz, onSubmit }) {
     setScore(pct);
     setSubmitted(true);
     onSubmit({ correct, total: quiz.questions.length, scorePercent: pct, answers });
-  };
+  }, [onSubmit, quiz.questions, selected, submitted]);
+
+  useEffect(() => {
+    if (submitted) return;
+    const t = setInterval(() => {
+      setTimeLeft((s) => {
+        if (s <= 1) { clearInterval(t); handleSubmit(); return 0; }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [submitted, handleSubmit]);
 
   const timerColor = timeLeft <= 5 ? 'text-red-300 bg-red-500/15 ring-red-500/30' : timeLeft <= 10 ? 'text-amber-300 bg-amber-500/15 ring-amber-500/30' : 'text-indigo-300 bg-indigo-500/15 ring-indigo-500/30';
   const timerBar = timeLeft <= 5 ? 'from-red-500 to-rose-500' : timeLeft <= 10 ? 'from-amber-500 to-orange-500' : 'from-indigo-500 to-violet-500';

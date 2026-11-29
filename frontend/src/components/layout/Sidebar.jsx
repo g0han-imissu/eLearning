@@ -1,14 +1,29 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { LogOut, X } from 'lucide-react';
+import { createElement } from 'react';
 import useAuthStore from '../../stores/authStore';
 import { logout as logoutApi } from '../../api/auth.api';
+import { getUnreadCount } from '../../api/chat.api';
 
 export default function Sidebar({ title, subtitle, links, open = false, onClose }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { refreshToken, logout, user } = useAuthStore();
+  const [unread, setUnread] = useState(0);
+
+  // Badge tin nhắn chưa đọc — chỉ poll khi menu có mục Tin nhắn
+  const hasMessages = links.some((l) => l.showUnread);
+  useEffect(() => {
+    if (!hasMessages) return;
+    const fetchUnread = () => getUnreadCount().then((r) => setUnread(r.data.total)).catch(() => {});
+    fetchUnread();
+    const t = setInterval(fetchUnread, 30000);
+    return () => clearInterval(t);
+  }, [hasMessages, location.pathname]);
 
   const handleLogout = async () => {
-    try { await logoutApi({ refreshToken }); } catch {}
+    try { await logoutApi({ refreshToken }); } catch { /* Continue local logout if the request fails. */ }
     logout();
     navigate('/login');
   };
@@ -62,7 +77,7 @@ export default function Sidebar({ title, subtitle, links, open = false, onClose 
         {/* Navigation */}
         <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Menu</p>
-          {links.map(({ to, icon: Icon, label, end: endProp }) => (
+          {links.map(({ to, icon, label, end: endProp, showUnread }) => (
             <NavLink
               key={to}
               to={to}
@@ -78,8 +93,13 @@ export default function Sidebar({ title, subtitle, links, open = false, onClose 
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={18} className={isActive ? 'text-white' : 'text-slate-500 group-hover:text-indigo-300'} />
+                  {createElement(icon, { size: 18, className: isActive ? 'text-white' : 'text-slate-500 group-hover:text-indigo-300' })}
                   {label}
+                  {showUnread && unread > 0 && (
+                    <span className="ml-auto bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+                      {unread > 99 ? '99+' : unread}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>

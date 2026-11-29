@@ -42,6 +42,9 @@ export const submitQuiz = async ({ body, userId }) => {
 
   const quiz = await repo.findQuizWithAnswers(quizId);
   if (!quiz) throw new ApiError(404, "Quiz not found");
+  if (quiz.deadline && new Date(quiz.deadline) < new Date()) {
+    throw new ApiError(400, "Quiz đã quá hạn làm bài");
+  }
 
   const enrollment = await repo.findEnrollment(classId, userId);
   if (!enrollment) throw new ApiError(403, "You are not enrolled in this class");
@@ -60,6 +63,15 @@ export const submitQuiz = async ({ body, userId }) => {
   const scorePercent = totalScore > 0 ? (earnedScore / totalScore) * 100 : 0;
   const passed = scorePercent >= Number(quiz.passScore);
 
+  // Lưu lịch sử lần làm để xem lại kết quả / đáp án
+  const attempt = await repo.createQuizAttempt({
+    quizId, studentId: userId, classId,
+    answers: answers ?? [],
+    score: Math.round(scorePercent * 100) / 100,
+    passed,
+    submittedAt: new Date(),
+  });
+
   await repo.updateEnrollmentProgress(classId, userId, {
     avgScore: scorePercent,
     status: passed ? "IN_PROGRESS" : enrollment.status,
@@ -69,6 +81,7 @@ export const submitQuiz = async ({ body, userId }) => {
     quizId, earnedScore, totalScore,
     scorePercent: Math.round(scorePercent * 100) / 100,
     passed, passScore: quiz.passScore,
+    attemptId: attempt.id,
   };
 };
 

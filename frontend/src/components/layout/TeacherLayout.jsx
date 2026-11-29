@@ -1,10 +1,11 @@
-import { BookOpen, Library, UserCircle, GraduationCap } from 'lucide-react';
+import { BookOpen, Library, UserCircle, GraduationCap, MessageCircle } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 
 const links = [
   { to: '/teacher', icon: BookOpen, label: 'Lớp học của tôi' },
   { to: '/teacher/lectures', icon: Library, label: 'Bài giảng' },
   { to: '/teacher/my-courses', icon: GraduationCap, label: 'Môn tôi dạy được' },
+  { to: '/teacher/messages', icon: MessageCircle, label: 'Tin nhắn', showUnread: true },
   { to: '/teacher/profile', icon: UserCircle, label: 'Tài khoản' },
 ];
 

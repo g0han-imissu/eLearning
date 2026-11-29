@@ -11,6 +11,7 @@ import studentRoutes from "../modules/student/student.routes.js";
 import teacherRoutes from "../modules/teacher/teacher.routes.js";
 import uploadRoutes from "../modules/upload/upload.routes.js";
 import quizRoutes from "../modules/quiz/quiz.routes.js";
+import chatRoutes from "../modules/chat/chat.routes.js";
 import platformRoutes from "../modules/platform/platform.routes.js";
 import { submitRegistration } from "../modules/platform/platform.controller.js";
 
@@ -34,5 +35,6 @@ router.use("/student", ...authed, requireRoles("STUDENT"), studentRoutes);
 router.use("/teacher", ...authed, requireRoles("TEACHER", "ORG_ADMIN"), teacherRoutes);
 router.use("/upload", ...authed, uploadRoutes);
 router.use("/quizzes", ...authed, quizRoutes);
+router.use("/messages", ...authed, chatRoutes);
 
 export default router;

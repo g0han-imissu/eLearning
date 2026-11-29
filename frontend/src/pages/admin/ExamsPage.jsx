@@ -1,4 +1,5 @@
 import { FileText, Sparkles, ShieldCheck, Clock } from 'lucide-react';
+import { createElement } from 'react';
 import PageHeader from '../../components/ui/PageHeader';
 
 export default function ExamsPage() {
@@ -19,9 +20,9 @@ export default function ExamsPage() {
             { icon: Clock, label: 'Đề thi có thời gian' },
             { icon: ShieldCheck, label: 'Phát hiện gian lận' },
             { icon: FileText, label: 'Chấm điểm tự động' },
-          ].map(({ icon: Icon, label }) => (
+          ].map(({ icon, label }) => (
             <div key={label} className="flex items-center gap-2.5 bg-white/5 rounded-xl px-4 py-3 text-sm text-slate-300">
-              <Icon size={16} className="text-indigo-400 flex-shrink-0" />{label}
+              {createElement(icon, { size: 16, className: 'text-indigo-400 flex-shrink-0' })}{label}
             </div>
           ))}
         </div>

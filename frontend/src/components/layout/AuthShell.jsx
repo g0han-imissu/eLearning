@@ -1,4 +1,5 @@
 import { GraduationCap, BookOpen, Users, Video } from 'lucide-react';
+import { createElement } from 'react';
 
 const FEATURES = [
   { icon: BookOpen, label: 'Bài giảng đa phương tiện' },
@@ -33,9 +34,9 @@ export default function AuthShell({ headline, tagline, children }) {
             <h2 className="text-[26px] font-bold leading-snug whitespace-pre-line">{headline}</h2>
             <p className="text-indigo-100/80 mt-4 max-w-xs text-sm leading-relaxed">{tagline}</p>
             <div className="grid grid-cols-2 gap-2.5 mt-10 max-w-sm">
-              {FEATURES.map(({ icon: Icon, label }) => (
+              {FEATURES.map(({ icon, label }) => (
                 <div key={label} className="flex items-center gap-2 bg-white/10 backdrop-blur rounded-xl px-3 py-2.5 text-xs ring-1 ring-white/10">
-                  <Icon size={14} className="flex-shrink-0 opacity-80" />{label}
+                  {createElement(icon, { size: 14, className: 'flex-shrink-0 opacity-80' })}{label}
                 </div>
               ))}
             </div>

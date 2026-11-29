@@ -8,7 +8,7 @@ const { PrismaClient } = pkg;
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 
 // Model có cột organizationId trực tiếp
-const TENANT_MODELS = new Set(["User", "Program", "Course", "Class", "Enrollment", "Lecture", "ImportJob"]);
+const TENANT_MODELS = new Set(["User", "Program", "Course", "Class", "Enrollment", "Lecture", "ImportJob", "Conversation"]);
 
 // Model con: scope gián tiếp qua đường quan hệ tới organizationId.
 // filter: điều kiện where được tự chèn vào các query dạng danh sách.
@@ -68,6 +68,51 @@ const CHILD_MODELS = {
     filter: (orgId) => ({ job: { organizationId: orgId } }),
     select: { job: { select: { organizationId: true } } },
     get: (r) => r.job?.organizationId,
+  },
+  ContentProgress: {
+    filter: (orgId) => ({ content: { module: { lecture: { organizationId: orgId } } } }),
+    select: { content: { select: { module: { select: { lecture: { select: { organizationId: true } } } } } } },
+    get: (r) => r.content?.module?.lecture?.organizationId,
+  },
+  QuizAttempt: {
+    filter: (orgId) => ({ quiz: { content: { module: { lecture: { organizationId: orgId } } } } }),
+    select: { quiz: { select: { content: { select: { module: { select: { lecture: { select: { organizationId: true } } } } } } } } },
+    get: (r) => r.quiz?.content?.module?.lecture?.organizationId,
+  },
+  Assignment: {
+    filter: (orgId) => ({ class: { organizationId: orgId } }),
+    select: { class: { select: { organizationId: true } } },
+    get: (r) => r.class?.organizationId,
+  },
+  AssignmentSubmission: {
+    filter: (orgId) => ({ assignment: { class: { organizationId: orgId } } }),
+    select: { assignment: { select: { class: { select: { organizationId: true } } } } },
+    get: (r) => r.assignment?.class?.organizationId,
+  },
+  Announcement: {
+    filter: (orgId) => ({ class: { organizationId: orgId } }),
+    select: { class: { select: { organizationId: true } } },
+    get: (r) => r.class?.organizationId,
+  },
+  AnnouncementRead: {
+    filter: (orgId) => ({ announcement: { class: { organizationId: orgId } } }),
+    select: { announcement: { select: { class: { select: { organizationId: true } } } } },
+    get: (r) => r.announcement?.class?.organizationId,
+  },
+  LiveQuizResult: {
+    filter: (orgId) => ({ class: { organizationId: orgId } }),
+    select: { class: { select: { organizationId: true } } },
+    get: (r) => r.class?.organizationId,
+  },
+  ConversationMember: {
+    filter: (orgId) => ({ conversation: { organizationId: orgId } }),
+    select: { conversation: { select: { organizationId: true } } },
+    get: (r) => r.conversation?.organizationId,
+  },
+  Message: {
+    filter: (orgId) => ({ conversation: { organizationId: orgId } }),
+    select: { conversation: { select: { organizationId: true } } },
+    get: (r) => r.conversation?.organizationId,
   },
 };
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Video, LogIn, Clock, TrendingUp, Award, CheckCircle, GraduationCap } from 'lucide-react';
 import { getMe, getMyEnrollments, joinClassByCode } from '../../api/student.api';
@@ -87,10 +88,10 @@ export default function StudentClassesPage() {
             { label: 'Đã hoàn thành', value: kpi.completed, icon: CheckCircle, gradient: 'from-emerald-500 to-teal-600' },
             { label: 'Tiến độ TB', value: `${kpi.avgProgress}%`, icon: TrendingUp, gradient: 'from-blue-500 to-blue-600' },
             { label: 'Điểm TB', value: `${kpi.avgScore}đ`, icon: Award, gradient: 'from-amber-500 to-orange-500' },
-          ].map(({ label, value, icon: Icon, gradient }) => (
+          ].map(({ label, value, icon, gradient }) => (
             <div key={label} className="glass p-4 flex items-center gap-3.5">
               <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${gradient} flex items-center justify-center flex-shrink-0 shadow-sm`}>
-                <Icon size={20} className="text-white" />
+                {createElement(icon, { size: 20, className: 'text-white' })}
               </div>
               <div>
                 <p className="text-2xl font-bold text-white">{value}</p>
@@ -182,18 +183,24 @@ export default function StudentClassesPage() {
                   </div>
                 </div>
 
-                <div className="px-5 pb-5 grid grid-cols-2 gap-2">
+                <div className="px-5 pb-5 grid grid-cols-3 gap-2">
                   <button
-                    onClick={() => navigate(`/student/lecture/${enr.classId}`)}
+                    onClick={() => navigate(`/student/class/${enr.classId}`)}
                     className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-indigo-500 to-violet-600 hover:brightness-110 text-white text-xs font-semibold rounded-xl py-2.5 transition-colors"
                   >
-                    <BookOpen size={13} />Học bài
+                    <BookOpen size={13} />Vào lớp
+                  </button>
+                  <button
+                    onClick={() => navigate(`/student/lecture/${enr.classId}`)}
+                    className="flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/15 text-white text-xs font-semibold rounded-xl py-2.5 transition-colors"
+                  >
+                    Học bài
                   </button>
                   <button
                     onClick={() => navigate(`/student/live/${enr.classId}`)}
                     className="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl py-2.5 transition-colors"
                   >
-                    <Video size={13} />Vào live
+                    <Video size={13} />Live
                   </button>
                 </div>
               </div>

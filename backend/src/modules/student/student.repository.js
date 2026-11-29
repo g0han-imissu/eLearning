@@ -32,6 +32,8 @@ export const requestJoinClass = (classId, studentId) =>
     create: { classId, studentId, status: 'PENDING' },
   });
 
+export const createQuizAttempt = (data) => prisma.quizAttempt.create({ data });
+
 export const findMyEnrollments = (studentId) =>
   prisma.enrollment.findMany({
     where: { studentId, status: { not: 'DROPPED' } },

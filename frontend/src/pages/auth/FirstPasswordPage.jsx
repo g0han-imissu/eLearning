@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { KeyRound, ShieldAlert } from 'lucide-react';
 import { firstChangePassword } from '../../api/auth.api';
 import useAuthStore from '../../stores/authStore';
@@ -13,7 +13,8 @@ export default function FirstPasswordPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, watch, formState: { errors } } = useForm();
+  const { register, handleSubmit, control, formState: { errors } } = useForm();
+  const password = useWatch({ control, name: 'password' });
 
   if (!user) return <Navigate to="/login" replace />;
   if (!user.mustChangePassword) return <Navigate to="/" replace />;
@@ -66,7 +67,7 @@ export default function FirstPasswordPage() {
               placeholder="••••••••"
               {...register('confirm', {
                 required: 'Vui lòng nhập lại mật khẩu',
-                validate: (v) => v === watch('password') || 'Mật khẩu không khớp',
+                validate: (v) => v === password || 'Mật khẩu không khớp',
               })}
             />
           </FormField>

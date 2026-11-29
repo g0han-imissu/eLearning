@@ -27,7 +27,7 @@ export default function TeacherLivePage() {
     joinSession(sessionId).then((r) => setAgoraInfo(r.data));
   }, [sessionId]);
 
-  const { joined, remoteUsers, localTracks, toggleMic, toggleCamera, error: agoraError } = useAgora({
+  const { remoteUsers, localTracks, toggleMic, toggleCamera, error: agoraError } = useAgora({
     appId: agoraInfo?.appId,
     token: agoraInfo?.token,
     channel: agoraInfo?.channelName,
@@ -47,8 +47,11 @@ export default function TeacherLivePage() {
     });
   }, []);
 
+  // sessionId thật do backend trả về (URL có thể chứa classId)
+  const realSessionId = agoraInfo?.sessionId || null;
+
   const { launchQuiz, endQuiz } = useSocket({
-    sessionId,
+    sessionId: realSessionId,
     name: user?.fullName,
     onRoomJoined: handleRoomJoined,
     onRoomLeft: handleRoomLeft,

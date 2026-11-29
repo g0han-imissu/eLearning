@@ -147,6 +147,7 @@ export const firstChangePassword = async ({ userId, newPassword }) => {
   await clearTempPasswordForUser(userId);
   await deleteAllRefreshTokensByUser(userId);
 
+
   return { message: "Đổi mật khẩu thành công. Vui lòng đăng nhập lại." };
 };
 

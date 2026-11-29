@@ -7,7 +7,6 @@ import Badge from '../../components/ui/Badge';
 import PageHeader from '../../components/ui/PageHeader';
 import { Button, Input, Textarea, Select } from '../../components/ui/FormField';
 
-const statusVariant = { DRAFT: 'gray', OPEN: 'green', CLOSED: 'red', ARCHIVED: 'yellow' };
 const statusLabel = { DRAFT: 'Nháp', OPEN: 'Đang mở', CLOSED: 'Đóng', ARCHIVED: 'Lưu trữ' };
 
 export default function CoursesPage() {

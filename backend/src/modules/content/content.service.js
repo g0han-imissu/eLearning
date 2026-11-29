@@ -66,7 +66,9 @@ export const createContent = async ({ body, user }) => {
   if (!user.roles.includes("ORG_ADMIN") && moduleItem.lecture.ownerId !== user.id) {
     throw new ApiError(403, "You can only edit your own lecture module");
   }
-  return repo.createContentWithMedia({ type, moduleId, title, orderIndex, payload });
+  const created = await repo.createContentWithMedia({ type, moduleId, title, orderIndex, payload });
+  if (moduleItem.lecture.classId) await repo.refreshClassProgress(moduleItem.lecture.classId);
+  return created;
 };
 
 export const getLecture = async (id, user) => {
@@ -89,7 +91,9 @@ export const updateLecture = async ({ id, body, user }) => {
   if (!user.roles.includes("ORG_ADMIN") && lecture.ownerId !== user.id) {
     throw new ApiError(403, "You can only edit your own lecture");
   }
-  return repo.updateLecture(id, body);
+  const updated = await repo.updateLecture(id, body);
+  if (lecture.classId) await repo.refreshClassProgress(lecture.classId);
+  return updated;
 };
 
 export const deleteLecture = async ({ id, user }) => {
@@ -98,7 +102,9 @@ export const deleteLecture = async ({ id, user }) => {
   if (!user.roles.includes("ORG_ADMIN") && lecture.ownerId !== user.id) {
     throw new ApiError(403, "You can only delete your own lecture");
   }
-  return repo.deleteLecture(id);
+  const removed = await repo.deleteLecture(id);
+  if (lecture.classId) await repo.refreshClassProgress(lecture.classId);
+  return removed;
 };
 
 export const getModule = async (id) => {
@@ -122,7 +128,9 @@ export const deleteModule = async ({ id, user }) => {
   if (!user.roles.includes("ORG_ADMIN") && moduleItem.lecture.ownerId !== user.id) {
     throw new ApiError(403, "You can only delete your own lecture module");
   }
-  return repo.deleteModule(id);
+  const removed = await repo.deleteModule(id);
+  if (moduleItem.lecture.classId) await repo.refreshClassProgress(moduleItem.lecture.classId);
+  return removed;
 };
 
 export const getContent = async (id) => {
@@ -139,7 +147,9 @@ export const updateContent = async ({ id, body, user }) => {
     throw new ApiError(403, "You can only edit your own lecture content");
   }
   const { title, orderIndex, payload } = body;
-  return repo.updateContentWithMedia({ id, type: content.type, title, orderIndex, payload });
+  const updated = await repo.updateContentWithMedia({ id, type: content.type, title, orderIndex, payload });
+  if (payload && moduleItem.lecture.classId) await repo.refreshClassProgress(moduleItem.lecture.classId);
+  return updated;
 };
 
 export const deleteContent = async ({ id, user }) => {
@@ -149,5 +159,7 @@ export const deleteContent = async ({ id, user }) => {
   if (!user.roles.includes("ORG_ADMIN") && moduleItem.lecture.ownerId !== user.id) {
     throw new ApiError(403, "You can only delete your own lecture content");
   }
-  return repo.deleteContent(id);
+  const removed = await repo.deleteContent(id);
+  if (moduleItem.lecture.classId) await repo.refreshClassProgress(moduleItem.lecture.classId);
+  return removed;
 };

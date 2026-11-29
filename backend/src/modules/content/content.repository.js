@@ -89,6 +89,24 @@ export const findContentById = (id) =>
 
 export const deleteContent = (id) => prisma.content.delete({ where: { id } });
 
+export const refreshClassProgress = async (classId) => {
+  const enrollments = await prisma.enrollment.findMany({
+    where: { classId, status: { in: ["ENROLLED", "IN_PROGRESS", "COMPLETED"] } },
+    select: { studentId: true },
+  });
+  const total = await prisma.content.count({ where: { module: { lecture: { classId, isPublished: true } } } });
+  await Promise.all(enrollments.map(async ({ studentId }) => {
+    const done = await prisma.contentProgress.count({
+      where: { studentId, completed: true, content: { module: { lecture: { classId, isPublished: true } } } },
+    });
+    const progress = total ? Math.round((done / total) * 10000) / 100 : 0;
+    await prisma.enrollment.updateMany({
+      where: { classId, studentId },
+      data: { progress, status: progress >= 100 ? "COMPLETED" : progress > 0 ? "IN_PROGRESS" : "ENROLLED", ...(progress < 100 && { completedAt: null }) },
+    });
+  }));
+};
+
 export const updateContentWithMedia = ({ id, type, title, orderIndex, payload }) =>
   prisma.$transaction(async (tx) => {
     const data = {};
@@ -97,6 +115,8 @@ export const updateContentWithMedia = ({ id, type, title, orderIndex, payload })
     if (Object.keys(data).length > 0) await tx.content.update({ where: { id }, data });
 
     if (payload) {
+      // A changed lesson needs to be studied again by every enrolled student.
+      await tx.contentProgress.updateMany({ where: { contentId: id }, data: { completed: false, lastPositionSec: 0 } });
       if (type === "VIDEO") {
         await tx.video.upsert({
           where: { contentId: id },
