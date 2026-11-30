@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Mic, MicOff, Video, VideoOff, PhoneOff, AlertCircle, Users } from 'lucide-react';
 import { joinSession } from '../../api/live.api';
@@ -19,6 +19,7 @@ export default function StudentLivePage() {
   const [quizDone, setQuizDone] = useState(false);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
+  const [participants, setParticipants] = useState({});
 
   useEffect(() => {
     joinSession(sessionId).then(r => setAgoraInfo(r.data));
@@ -35,9 +36,30 @@ export default function StudentLivePage() {
   // sessionId thật do backend trả về (URL có thể chứa classId)
   const realSessionId = agoraInfo?.sessionId || null;
 
+  const handleRoomJoined = useCallback((participant) => {
+    setParticipants((prev) => ({ ...prev, [participant.userId]: participant }));
+  }, []);
+
+  const handleRoomLeft = useCallback(({ userId }) => {
+    setParticipants((prev) => {
+      const next = { ...prev };
+      delete next[userId];
+      return next;
+    });
+  }, []);
+
+  const handleRoomRoster = useCallback((roster) => {
+    setParticipants(
+      Object.fromEntries(roster.map((participant) => [participant.userId, participant]))
+    );
+  }, []);
+
   const { submitQuiz } = useSocket({
     sessionId: realSessionId,
     name: user?.fullName,
+    onRoomJoined: handleRoomJoined,
+    onRoomLeft: handleRoomLeft,
+    onRoomRoster: handleRoomRoster,
     onQuizLaunched: (quiz) => { setActiveQuiz(quiz); setQuizDone(false); },
     onQuizResult: () => {},
     onQuizEnded: () => { setActiveQuiz(null); setQuizDone(false); },
@@ -90,17 +112,37 @@ export default function StudentLivePage() {
 
       {/* Video grid — giảng viên chiếm khung lớn */}
       <div className="flex-1 overflow-y-auto grid grid-cols-2 lg:grid-cols-3 gap-3 content-start">
-        {remoteUsers[0] && (
-          <div className="col-span-2">
-            <VideoTile user={remoteUsers[0]} label="Giảng viên" highlight />
-          </div>
-        )}
+        {remoteUsers
+          .filter((u) => {
+            const participant = Object.values(participants).find((p) => p.agoraUid === u.uid);
+            return participant?.roles?.some((role) => role === 'TEACHER' || role === 'ORG_ADMIN');
+          })
+          .map((teacher) => {
+            const participant = Object.values(participants).find((p) => p.agoraUid === teacher.uid);
+            return (
+              <div key={teacher.uid} className="col-span-2">
+                <VideoTile user={teacher} label={participant?.name || 'Giảng viên'} highlight />
+              </div>
+            );
+          })}
         {agoraInfo && (
           <VideoTile isLocal videoTrack={localTracks.video} label={`${user?.fullName} (Bạn)`} />
         )}
-        {remoteUsers.slice(1).map(u => (
-          <VideoTile key={u.uid} user={u} label="Học sinh" />
-        ))}
+        {remoteUsers
+          .filter((u) => {
+            const participant = Object.values(participants).find((p) => p.agoraUid === u.uid);
+            return !participant?.roles?.some((role) => role === 'TEACHER' || role === 'ORG_ADMIN');
+          })
+          .map((u) => {
+            const participant = Object.values(participants).find((p) => p.agoraUid === u.uid);
+            return (
+              <VideoTile
+                key={u.uid}
+                user={u}
+                label={participant?.name || `Người dùng ${u.uid}`}
+              />
+            );
+          })}
       </div>
 
       {/* Control bar */}

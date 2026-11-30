@@ -35,8 +35,8 @@ export default function TeacherLivePage() {
     enabled: !!agoraInfo,
   });
 
-  const handleRoomJoined = useCallback(({ userId, name }) => {
-    setParticipants((prev) => ({ ...prev, [userId]: name }));
+  const handleRoomJoined = useCallback((participant) => {
+    setParticipants((prev) => ({ ...prev, [participant.userId]: participant }));
   }, []);
 
   const handleRoomLeft = useCallback(({ userId }) => {
@@ -47,6 +47,12 @@ export default function TeacherLivePage() {
     });
   }, []);
 
+  const handleRoomRoster = useCallback((roster) => {
+    setParticipants(
+      Object.fromEntries(roster.map((participant) => [participant.userId, participant]))
+    );
+  }, []);
+
   // sessionId thật do backend trả về (URL có thể chứa classId)
   const realSessionId = agoraInfo?.sessionId || null;
 
@@ -55,6 +61,7 @@ export default function TeacherLivePage() {
     name: user?.fullName,
     onRoomJoined: handleRoomJoined,
     onRoomLeft: handleRoomLeft,
+    onRoomRoster: handleRoomRoster,
     onQuizLaunched: () => {},
     onQuizResult: (result) => setQuizResults((prev) => [...prev, result]),
     onQuizEnded: () => {},
@@ -117,7 +124,14 @@ export default function TeacherLivePage() {
             />
           )}
           {remoteUsers.map((u) => (
-            <VideoTile key={u.uid} user={u} label={`Học sinh ${u.uid}`} />
+            <VideoTile
+              key={u.uid}
+              user={u}
+              label={
+                Object.values(participants).find((participant) => participant.agoraUid === u.uid)?.name
+                || `Người dùng ${u.uid}`
+              }
+            />
           ))}
         </div>
 

@@ -7,6 +7,7 @@ export default function useSocket({
   name,
   onRoomJoined,
   onRoomLeft,
+  onRoomRoster,
   onQuizLaunched,
   onQuizResult,
   onQuizEnded,
@@ -17,7 +18,7 @@ export default function useSocket({
   // Keep callbacks in refs so handlers always use latest version
   const cbRef = useRef({});
   useEffect(() => {
-    cbRef.current = { onRoomJoined, onRoomLeft, onQuizLaunched, onQuizResult, onQuizEnded };
+    cbRef.current = { onRoomJoined, onRoomLeft, onRoomRoster, onQuizLaunched, onQuizResult, onQuizEnded };
   });
 
   useEffect(() => {
@@ -26,12 +27,13 @@ export default function useSocket({
     const socket = io(import.meta.env.VITE_SOCKET_URL || '/', { auth: { token: accessToken } });
     socketRef.current = socket;
 
-    socket.emit('join-room', { sessionId, name });
     socket.on('room:joined', (data) => cbRef.current.onRoomJoined?.(data));
     socket.on('room:left', (data) => cbRef.current.onRoomLeft?.(data));
+    socket.on('room:roster', (data) => cbRef.current.onRoomRoster?.(data));
     socket.on('quiz:launched', (data) => cbRef.current.onQuizLaunched?.(data));
     socket.on('quiz:result', (data) => cbRef.current.onQuizResult?.(data));
     socket.on('quiz:ended', () => cbRef.current.onQuizEnded?.());
+    socket.emit('join-room', { sessionId, name });
 
     return () => socket.disconnect();
   }, [sessionId, accessToken, name]);
