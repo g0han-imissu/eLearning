@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Mic, MicOff, Video, VideoOff, PhoneOff, AlertCircle, Users } from 'lucide-react';
-import { joinSession } from '../../api/live.api';
+import { Mic, MicOff, Video, VideoOff, PhoneOff, AlertCircle, Users, GraduationCap } from 'lucide-react';
 import { saveLiveQuizResult } from '../../api/student.api';
-import useAgora from '../../hooks/useAgora';
-import useSocket from '../../hooks/useSocket';
+import useLiveRoom from '../../hooks/useLiveRoom';
 import VideoTile from '../../components/LiveRoom/VideoTile';
 import QuizPopup from '../../components/LiveRoom/QuizPopup';
 import useAuthStore from '../../stores/authStore';
@@ -14,34 +12,44 @@ export default function StudentLivePage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
 
-  const [agoraInfo, setAgoraInfo] = useState(null);
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [quizDone, setQuizDone] = useState(false);
-  const [micOn, setMicOn] = useState(true);
-  const [camOn, setCamOn] = useState(true);
 
-  useEffect(() => {
-    joinSession(sessionId).then(r => setAgoraInfo(r.data));
-  }, [sessionId]);
+  const handleQuizLaunched = useCallback((quiz) => {
+    setActiveQuiz(quiz);
+    setQuizDone(false);
+  }, []);
 
-  const { remoteUsers, localTracks, toggleMic, toggleCamera, error: agoraError } = useAgora({
-    appId: agoraInfo?.appId,
-    token: agoraInfo?.token,
-    channel: agoraInfo?.channelName,
-    uid: agoraInfo?.uid,
-    enabled: !!agoraInfo,
+  const handleQuizEnded = useCallback(() => {
+    setActiveQuiz(null);
+    setQuizDone(false);
+  }, []);
+
+  const {
+    agoraInfo,
+    realSessionId,
+    joinError,
+    agoraError,
+    localTracks,
+    localUser,
+    remoteParticipants,
+    micOn,
+    camOn,
+    toggleMic,
+    toggleCamera,
+    submitQuiz,
+  } = useLiveRoom({
+    sessionId,
+    user,
+    onQuizLaunched: handleQuizLaunched,
+    onQuizEnded: handleQuizEnded,
   });
 
-  // sessionId thật do backend trả về (URL có thể chứa classId)
-  const realSessionId = agoraInfo?.sessionId || null;
-
-  const { submitQuiz } = useSocket({
-    sessionId: realSessionId,
-    name: user?.fullName,
-    onQuizLaunched: (quiz) => { setActiveQuiz(quiz); setQuizDone(false); },
-    onQuizResult: () => {},
-    onQuizEnded: () => { setActiveQuiz(null); setQuizDone(false); },
-  });
+  // Định danh giảng viên theo role / teacherId — tuyệt đối không dùng remoteUsers[0]
+  const teacherParticipant = remoteParticipants.find(
+    (p) => p.role === 'TEACHER' || (agoraInfo?.teacherId && p.userId === agoraInfo.teacherId)
+  );
+  const otherParticipants = remoteParticipants.filter((p) => p.key !== teacherParticipant?.key);
 
   const handleSubmitQuiz = (result) => {
     submitQuiz(result);
@@ -58,8 +66,22 @@ export default function StudentLivePage() {
     }).catch(() => {});
   };
 
-  const handleToggleMic = () => { toggleMic(); setMicOn(v => !v); };
-  const handleToggleCamera = () => { toggleCamera(); setCamOn(v => !v); };
+  if (joinError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-8.5rem)] gap-4 text-center px-4">
+        <div className="w-12 h-12 rounded-2xl bg-red-500/15 ring-1 ring-red-500/30 flex items-center justify-center text-red-300">
+          <AlertCircle size={22} />
+        </div>
+        <p className="text-sm text-red-200 max-w-md">{joinError}</p>
+        <button
+          onClick={() => navigate('/student')}
+          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-sm text-white font-medium transition-colors"
+        >
+          Quay lại danh sách lớp
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4 h-[calc(100vh-8.5rem)] lg:h-[calc(100vh-7rem)]">
@@ -77,7 +99,7 @@ export default function StudentLivePage() {
         </div>
         <span className="inline-flex items-center gap-1.5 bg-white/5 ring-1 ring-white/10 rounded-full px-3 py-1.5 text-xs font-medium text-slate-300">
           <Users size={13} className="text-indigo-300" />
-          {remoteUsers.length + 1} người trong phòng
+          {remoteParticipants.length + (agoraInfo ? 1 : 0)} người trong phòng
         </span>
       </div>
 
@@ -88,18 +110,53 @@ export default function StudentLivePage() {
         </div>
       )}
 
-      {/* Video grid — giảng viên chiếm khung lớn */}
+      {/* Video grid — chỉ giảng viên thực sự mới chiếm khung lớn */}
       <div className="flex-1 overflow-y-auto grid grid-cols-2 lg:grid-cols-3 gap-3 content-start">
-        {remoteUsers[0] && (
+        {teacherParticipant ? (
           <div className="col-span-2">
-            <VideoTile user={remoteUsers[0]} label="Giảng viên" highlight />
+            <VideoTile
+              key={teacherParticipant.key}
+              user={teacherParticipant.agoraUser}
+              name={teacherParticipant.fullName}
+              role={teacherParticipant.role || 'TEACHER'}
+              avatarUrl={teacherParticipant.avatarUrl}
+              isMicOn={teacherParticipant.isMicOn}
+              highlight
+            />
           </div>
+        ) : (
+          agoraInfo && (
+            <div className="col-span-2 aspect-video rounded-2xl bg-slate-900/70 ring-1 ring-white/10 flex flex-col items-center justify-center gap-2 text-center p-4">
+              <div className="w-12 h-12 rounded-full bg-indigo-500/15 ring-1 ring-indigo-500/30 flex items-center justify-center text-indigo-300">
+                <GraduationCap size={22} />
+              </div>
+              <p className="text-sm font-medium text-slate-200">Đang chờ giảng viên tham gia...</p>
+              <p className="text-xs text-slate-500">Camera của giảng viên sẽ hiển thị tại đây khi giảng viên vào phòng.</p>
+            </div>
+          )
         )}
+
         {agoraInfo && (
-          <VideoTile isLocal videoTrack={localTracks.video} label={`${user?.fullName} (Bạn)`} />
+          <VideoTile
+            isLocal
+            videoTrack={localTracks.video}
+            isVideoOn={camOn}
+            isMicOn={micOn}
+            name={localUser.fullName}
+            role={localUser.role || 'STUDENT'}
+            avatarUrl={localUser.avatarUrl}
+          />
         )}
-        {remoteUsers.slice(1).map(u => (
-          <VideoTile key={u.uid} user={u} label="Học sinh" />
+
+        {otherParticipants.map((p) => (
+          <VideoTile
+            key={p.key}
+            user={p.agoraUser}
+            name={p.fullName}
+            role={p.role}
+            avatarUrl={p.avatarUrl}
+            isMicOn={p.isMicOn}
+          />
         ))}
       </div>
 
@@ -107,7 +164,7 @@ export default function StudentLivePage() {
       <div className="flex items-center justify-center">
         <div className="flex items-center gap-2.5 glass px-4 py-2.5 !rounded-full">
           <button
-            onClick={handleToggleMic}
+            onClick={toggleMic}
             title={micOn ? 'Tắt mic' : 'Bật mic'}
             className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
               micOn ? 'bg-white/10 hover:bg-white/20 ring-1 ring-white/10 text-white' : 'bg-red-500 hover:bg-red-400 text-white shadow-lg shadow-red-500/30'
@@ -116,7 +173,7 @@ export default function StudentLivePage() {
             {micOn ? <Mic size={18} /> : <MicOff size={18} />}
           </button>
           <button
-            onClick={handleToggleCamera}
+            onClick={toggleCamera}
             title={camOn ? 'Tắt camera' : 'Bật camera'}
             className={`w-11 h-11 rounded-full flex items-center justify-center transition-all ${
               camOn ? 'bg-white/10 hover:bg-white/20 ring-1 ring-white/10 text-white' : 'bg-red-500 hover:bg-red-400 text-white shadow-lg shadow-red-500/30'

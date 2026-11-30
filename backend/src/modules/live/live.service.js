@@ -3,6 +3,9 @@ const { RtcTokenBuilder, RtcRole } = agoraPkg;
 import ApiError from "../../utils/apiError.js";
 import { agoraAppId, agoraAppCertificate } from "../../config/env.js";
 import * as repo from "./live.repository.js";
+import { resolveAgoraUidForUser } from "./agoraUid.js";
+
+const ACTIVE_ENROLL_STATUSES = new Set(["ENROLLED", "IN_PROGRESS", "COMPLETED"]);
 
 const parsePagination = (query) => {
   const page = Math.max(1, parseInt(query.page) || 1);
@@ -26,13 +29,62 @@ export const createLiveSession = async ({ body, user }) => {
   return repo.createLiveSession(body);
 };
 
-// UID nhất quán per user — AI sau này dùng để map mặt với userId
-const toAgoraUid = (userId) => {
-  let hash = 0;
-  for (let i = 0; i < userId.length; i++) {
-    hash = (Math.imul(31, hash) + userId.charCodeAt(i)) | 0;
+const resolveSessionRole = (session, userId, userRoles = []) => {
+  if (session.class.teacherId === userId) return "TEACHER";
+  if (userRoles.includes("ORG_ADMIN")) return "ORG_ADMIN";
+  return "STUDENT";
+};
+
+const assertSessionAccess = async (session, user) => {
+  const isOrgAdmin = user.roles.includes("ORG_ADMIN");
+  const isClassTeacher = session.class.teacherId === user.id;
+  if (isOrgAdmin || isClassTeacher) return;
+
+  const enrollment = await repo.findEnrollmentByClassAndStudent(session.classId, user.id);
+  if (!enrollment || !ACTIVE_ENROLL_STATUSES.has(enrollment.status)) {
+    throw new ApiError(403, "You are not enrolled in this class");
   }
-  return Math.abs(hash) % 100000 || 1; // 1–99999
+};
+
+const buildSessionParticipantsDirectory = (session) => {
+  const byUserId = new Map();
+  const allocatedAttendances = [...(session.attendances || [])];
+
+  const registerMember = ({ id, fullName, avatarUrl, role }) => {
+    if (!id || byUserId.has(id)) return;
+    const agoraUid = resolveAgoraUidForUser(id, allocatedAttendances);
+    if (!allocatedAttendances.some((a) => a.userId === id && a.agoraUid != null)) {
+      allocatedAttendances.push({ userId: id, agoraUid });
+    }
+    byUserId.set(id, {
+      userId: id,
+      fullName,
+      avatarUrl: avatarUrl ?? null,
+      agoraUid,
+      role,
+    });
+  };
+
+  if (session.class.teacher) {
+    registerMember({ ...session.class.teacher, role: "TEACHER" });
+  }
+
+  for (const enr of session.class.enrollments || []) {
+    if (enr.student) {
+      registerMember({ ...enr.student, role: "STUDENT" });
+    }
+  }
+
+  for (const att of session.attendances || []) {
+    if (!att.user) continue;
+    const roleNames = (att.user.roles || []).map((r) => r.role?.name).filter(Boolean);
+    registerMember({
+      ...att.user,
+      role: resolveSessionRole(session, att.user.id, roleNames),
+    });
+  }
+
+  return Array.from(byUserId.values());
 };
 
 export const joinSession = async ({ sessionId, user }) => {
@@ -63,17 +115,15 @@ export const joinSession = async ({ sessionId, user }) => {
     }
   }
 
-  if (!isTeacherOrAdmin) {
-    const enrollment = await repo.findEnrollmentByClassAndStudent(session.classId, user.id);
-    if (!enrollment) throw new ApiError(403, "You are not enrolled in this class");
-  }
+  await assertSessionAccess(session, user);
 
   if (!agoraAppId || !agoraAppCertificate) {
     throw new ApiError(500, "Agora is not configured");
   }
 
+  const attendances = await repo.findSessionAttendances(session.id);
+  const uid = resolveAgoraUidForUser(user.id, attendances);
   const channelName = session.id;
-  const uid = toAgoraUid(user.id);
   const expireTs = Math.floor(Date.now() / 1000) + 2 * 3600; // 2 giờ
 
   const token = RtcTokenBuilder.buildTokenWithUid(
@@ -95,8 +145,43 @@ export const joinSession = async ({ sessionId, user }) => {
     agoraUid: uid,
   });
 
-  // sessionId thật — frontend dùng để join phòng socket (nhận quiz realtime)
-  return { token, channelName, appId: agoraAppId, uid, sessionId: session.id, classId: session.classId };
+  const sessionWithParticipants = await repo.findLiveSessionWithParticipants(session.id);
+  const role = resolveSessionRole(sessionWithParticipants, user.id, user.roles);
+  const participants = buildSessionParticipantsDirectory(sessionWithParticipants);
+
+  // sessionId thật — frontend dùng để join phòng socket và ánh xạ danh tính người tham gia
+  return {
+    token,
+    channelName,
+    appId: agoraAppId,
+    uid,
+    sessionId: session.id,
+    classId: session.classId,
+    teacherId: session.class.teacherId,
+    role,
+    user: { userId: user.id, fullName: user.fullName, role },
+    participants,
+  };
+};
+
+export const getSessionParticipants = async ({ sessionId, user }) => {
+  let session = await repo.findLiveSessionWithParticipants(sessionId);
+  if (!session) {
+    const active = await repo.findActiveSessionByClass(sessionId);
+    if (active) {
+      session = await repo.findLiveSessionWithParticipants(active.id);
+    }
+  }
+  if (!session) throw new ApiError(404, "Session not found");
+
+  await assertSessionAccess(session, user);
+
+  return {
+    sessionId: session.id,
+    classId: session.classId,
+    teacherId: session.class.teacherId,
+    participants: buildSessionParticipantsDirectory(session),
+  };
 };
 
 export const markAttendance = async ({ body, user }) => {

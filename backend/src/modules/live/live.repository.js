@@ -7,6 +7,46 @@ export const createLiveSession = (data) => prisma.liveSession.create({ data });
 export const findLiveSessionWithClass = (id) =>
   prisma.liveSession.findUnique({ where: { id }, include: { class: true } });
 
+const SESSION_PARTICIPANTS_INCLUDE = {
+  class: {
+    include: {
+      teacher: { select: { id: true, fullName: true, avatarUrl: true } },
+      enrollments: {
+        where: { status: { in: ["ENROLLED", "IN_PROGRESS", "COMPLETED"] } },
+        select: {
+          student: { select: { id: true, fullName: true, avatarUrl: true } },
+        },
+      },
+    },
+  },
+  attendances: {
+    select: {
+      userId: true,
+      agoraUid: true,
+      user: {
+        select: {
+          id: true,
+          fullName: true,
+          avatarUrl: true,
+          roles: { include: { role: { select: { name: true } } } },
+        },
+      },
+    },
+  },
+};
+
+export const findLiveSessionWithParticipants = (id) =>
+  prisma.liveSession.findUnique({
+    where: { id },
+    include: SESSION_PARTICIPANTS_INCLUDE,
+  });
+
+export const findSessionAttendances = (sessionId) =>
+  prisma.sessionAttendance.findMany({
+    where: { sessionId },
+    select: { userId: true, agoraUid: true },
+  });
+
 // Buổi live đang mở của lớp (chưa kết thúc, bắt đầu trong vòng 12h)
 export const findActiveSessionByClass = (classId) =>
   prisma.liveSession.findFirst({

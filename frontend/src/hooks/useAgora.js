@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import AgoraRTC from 'agora-rtc-sdk-ng';
 
 export default function useAgora({ appId, token, channel, uid, enabled }) {
@@ -7,27 +7,48 @@ export default function useAgora({ appId, token, channel, uid, enabled }) {
   const [localTracks, setLocalTracks] = useState({ audio: null, video: null });
   const [remoteUsers, setRemoteUsers] = useState([]);
   const [joined, setJoined] = useState(false);
+  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!enabled || !appId || !token || !channel) return;
+    if (!enabled || !appId || !token || !channel || uid == null) return;
 
     const client = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
     clientRef.current = client;
+    let cancelled = false;
 
-    const handleUserPublished = async (user, mediaType) => {
-      await client.subscribe(user, mediaType);
+    const upsertRemoteUser = (user) => {
       setRemoteUsers((prev) => {
-        // Create a plain snapshot so React always sees a new reference
-        const snapshot = { uid: user.uid, videoTrack: user.videoTrack, audioTrack: user.audioTrack };
-        const exists = prev.find((u) => u.uid === user.uid);
+        const snapshot = {
+          uid: user.uid,
+          videoTrack: user.videoTrack || null,
+          audioTrack: user.audioTrack || null,
+        };
+        const exists = prev.some((u) => u.uid === user.uid);
         return exists
           ? prev.map((u) => (u.uid === user.uid ? snapshot : u))
           : [...prev, snapshot];
       });
     };
 
+    const handleUserJoined = (user) => {
+      if (cancelled) return;
+      upsertRemoteUser(user);
+    };
+
+    const handleUserPublished = async (user, mediaType) => {
+      try {
+        await client.subscribe(user, mediaType);
+        if (cancelled) return;
+        upsertRemoteUser(user);
+      } catch (err) {
+        if (!cancelled) console.warn('Agora subscribe error:', err);
+      }
+    };
+
     const handleUserUnpublished = (user, mediaType) => {
+      if (cancelled) return;
       setRemoteUsers((prev) =>
         prev.map((u) => {
           if (u.uid !== user.uid) return u;
@@ -41,30 +62,37 @@ export default function useAgora({ appId, token, channel, uid, enabled }) {
     };
 
     const handleUserLeft = (user) => {
+      if (cancelled) return;
       setRemoteUsers((prev) => prev.filter((u) => u.uid !== user.uid));
     };
 
+    client.on('user-joined', handleUserJoined);
     client.on('user-published', handleUserPublished);
     client.on('user-unpublished', handleUserUnpublished);
     client.on('user-left', handleUserLeft);
 
-    let cancelled = false;
-
     const join = async () => {
       try {
+        setError(null);
         await client.join(appId, channel, token, uid);
         if (cancelled) return;
 
-        let audioTrack, videoTrack;
+        let audioTrack = null;
+        let videoTrack = null;
+
         try {
           [audioTrack, videoTrack] = await AgoraRTC.createMicrophoneAndCameraTracks();
         } catch {
-          // Try camera-only if mic fails
-          try {
-            videoTrack = await AgoraRTC.createCameraVideoTrack();
-          } catch (e2) {
-            if (!cancelled) setError(e2.message);
-            return;
+          const [audioRes, videoRes] = await Promise.allSettled([
+            AgoraRTC.createMicrophoneAudioTrack(),
+            AgoraRTC.createCameraVideoTrack(),
+          ]);
+          if (audioRes.status === 'fulfilled') audioTrack = audioRes.value;
+          if (videoRes.status === 'fulfilled') videoTrack = videoRes.value;
+
+          if (!audioTrack && !videoTrack) {
+            const firstErr = videoRes.reason?.message || audioRes.reason?.message || 'Không thể truy cập camera/mic';
+            if (!cancelled) setError(firstErr);
           }
         }
 
@@ -75,9 +103,19 @@ export default function useAgora({ appId, token, channel, uid, enabled }) {
         }
 
         const tracks = [audioTrack, videoTrack].filter(Boolean);
-        tracksRef.current = { audio: audioTrack || null, video: videoTrack || null };
-        await client.publish(tracks);
-        setLocalTracks({ audio: audioTrack || null, video: videoTrack || null });
+        tracksRef.current = { audio: audioTrack, video: videoTrack };
+        if (tracks.length > 0) {
+          await client.publish(tracks);
+        }
+        if (cancelled) {
+          audioTrack?.close();
+          videoTrack?.close();
+          return;
+        }
+
+        setLocalTracks({ audio: audioTrack, video: videoTrack });
+        setMicOn(Boolean(audioTrack));
+        setCamOn(Boolean(videoTrack));
         setJoined(true);
       } catch (e) {
         if (!cancelled) setError(e.message);
@@ -88,20 +126,66 @@ export default function useAgora({ appId, token, channel, uid, enabled }) {
 
     return () => {
       cancelled = true;
+      client.off('user-joined', handleUserJoined);
+      client.off('user-published', handleUserPublished);
+      client.off('user-unpublished', handleUserUnpublished);
+      client.off('user-left', handleUserLeft);
       tracksRef.current.audio?.close();
       tracksRef.current.video?.close();
-      client.leave();
       tracksRef.current = { audio: null, video: null };
+      clientRef.current = null;
+      client.leave().catch(() => {});
+      setLocalTracks({ audio: null, video: null });
+      setRemoteUsers([]);
+      setJoined(false);
     };
   }, [enabled, appId, token, channel, uid]);
 
-  const toggleMic = () => {
-    if (localTracks.audio) localTracks.audio.setEnabled(!localTracks.audio.enabled);
-  };
+  const toggleMic = useCallback(async () => {
+    const track = tracksRef.current.audio;
+    if (track) {
+      const next = !track.enabled;
+      await track.setEnabled(next);
+      setMicOn(next);
+      return next;
+    }
+    if (clientRef.current && joined) {
+      try {
+        const newAudio = await AgoraRTC.createMicrophoneAudioTrack();
+        await clientRef.current.publish([newAudio]);
+        tracksRef.current.audio = newAudio;
+        setLocalTracks((prev) => ({ ...prev, audio: newAudio }));
+        setMicOn(true);
+        return true;
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    return false;
+  }, [joined]);
 
-  const toggleCamera = () => {
-    if (localTracks.video) localTracks.video.setEnabled(!localTracks.video.enabled);
-  };
+  const toggleCamera = useCallback(async () => {
+    const track = tracksRef.current.video;
+    if (track) {
+      const next = !track.enabled;
+      await track.setEnabled(next);
+      setCamOn(next);
+      return next;
+    }
+    if (clientRef.current && joined) {
+      try {
+        const newVideo = await AgoraRTC.createCameraVideoTrack();
+        await clientRef.current.publish([newVideo]);
+        tracksRef.current.video = newVideo;
+        setLocalTracks((prev) => ({ ...prev, video: newVideo }));
+        setCamOn(true);
+        return true;
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    return false;
+  }, [joined]);
 
-  return { joined, remoteUsers, localTracks, toggleMic, toggleCamera, error };
+  return { joined, remoteUsers, localTracks, micOn, camOn, toggleMic, toggleCamera, error };
 }
