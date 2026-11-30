@@ -2,10 +2,8 @@ import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import { jwtSecret } from "../config/env.js";
 import { prismaAdmin } from "./prisma.js";
-import { toAgoraUid } from "../modules/live/live.service.js";
 
 let io;
-const roomParticipants = new Map();
 
 export const initSocket = (httpServer) => {
   io = new Server(httpServer, {
@@ -23,19 +21,13 @@ export const initSocket = (httpServer) => {
         select: {
           id: true, fullName: true, status: true, organizationId: true,
           organization: { select: { status: true } },
-          roles: { include: { role: { select: { name: true } } } },
         },
       });
       if (!user || user.status !== "ACTIVE") return next(new Error("Unauthorized"));
       if (user.organization && user.organization.status !== "ACTIVE") {
         return next(new Error("Organization suspended"));
       }
-      socket.user = {
-        userId: user.id,
-        fullName: user.fullName,
-        organizationId: user.organizationId,
-        roles: user.roles.map((x) => x.role.name),
-      };
+      socket.user = { userId: user.id, fullName: user.fullName, organizationId: user.organizationId };
       next();
     } catch {
       next(new Error("Invalid token"));
@@ -62,21 +54,9 @@ export const initSocket = (httpServer) => {
       socket.join(room);
       socket.data.room = room;
       socket.data.name = name || `User ${socket.user.userId}`;
-      const agoraUid = toAgoraUid(socket.user.userId);
-      const participant = {
-        userId: socket.user.userId,
-        agoraUid,
-        name: socket.data.name,
-        roles: socket.user.roles,
-      };
-      if (!roomParticipants.has(room)) roomParticipants.set(room, new Map());
-      roomParticipants.get(room).set(socket.user.userId, participant);
-      socket.emit("room:roster", [...roomParticipants.get(room).values()]);
       io.to(room).emit("room:joined", {
         userId: socket.user.userId,
         name: socket.data.name,
-        agoraUid,
-        roles: socket.user.roles,
       });
     });
 
@@ -102,9 +82,6 @@ export const initSocket = (httpServer) => {
     socket.on("disconnect", () => {
       const room = socket.data?.room;
       if (room) {
-        const participants = roomParticipants.get(room);
-        participants?.delete(socket.user.userId);
-        if (participants?.size === 0) roomParticipants.delete(room);
         socket.to(room).emit("room:left", { userId: socket.user.userId });
       }
     });

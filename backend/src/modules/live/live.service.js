@@ -27,7 +27,7 @@ export const createLiveSession = async ({ body, user }) => {
 };
 
 // UID nhất quán per user — AI sau này dùng để map mặt với userId
-export const toAgoraUid = (userId) => {
+const toAgoraUid = (userId) => {
   let hash = 0;
   for (let i = 0; i < userId.length; i++) {
     hash = (Math.imul(31, hash) + userId.charCodeAt(i)) | 0;
