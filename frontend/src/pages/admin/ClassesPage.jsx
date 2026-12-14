@@ -1,19 +1,18 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Plus, Pencil, Trash2, UserPlus, Users, Search, School, AlertCircle, Loader2, DoorOpen, FileEdit } from 'lucide-react';
-import { getClasses, createClass, updateClass, deleteClass, enrollClass, getCourseTeachers } from '../../api/learning.api';
+import { getClasses, createClass, updateClass, deleteClass, getCourseTeachers } from '../../api/learning.api';
 import { getCourses } from '../../api/learning.api';
 import { getUsers } from '../../api/users.api';
-import { getClassStudents } from '../../api/teacher.api';
 import Modal from '../../components/ui/Modal';
 import Confirm from '../../components/ui/Confirm';
+import EnrollStudentsModal from '../../components/admin/EnrollStudentsModal';
+import ClassStudentsModal from '../../components/admin/ClassStudentsModal';
 import Badge from '../../components/ui/Badge';
 import StatCard from '../../components/ui/StatCard';
 import PageHeader from '../../components/ui/PageHeader';
 import { Button, Input, Select } from '../../components/ui/FormField';
 
 const statusLabel = { DRAFT: 'Nháp', OPEN: 'Đang mở', CLOSED: 'Đóng', ARCHIVED: 'Lưu trữ' };
-const enrollStatusVariant = { PENDING: 'yellow', ENROLLED: 'blue', IN_PROGRESS: 'green', COMPLETED: 'purple', DROPPED: 'red' };
-const enrollStatusLabel = { PENDING: 'Chờ duyệt', ENROLLED: 'Đã ghi danh', IN_PROGRESS: 'Đang học', COMPLETED: 'Hoàn thành', DROPPED: 'Đã xoá' };
 
 const EMPTY_FORM = { code: '', title: '', courseId: '', teacherId: '', status: 'DRAFT', startDate: '', endDate: '' };
 
@@ -26,7 +25,6 @@ export default function ClassesPage() {
   const [modal, setModal] = useState(null);       // null | 'create' | classItem
   const [enrollModal, setEnrollModal] = useState(null);
   const [studentsModal, setStudentsModal] = useState(null);
-  const [studentsData, setStudentsData] = useState(null);
   const [confirm, setConfirm] = useState(null);
 
   // Form state
@@ -35,12 +33,6 @@ export default function ClassesPage() {
   // Teachers filtered by selected course
   const [courseTeachers, setCourseTeachers] = useState([]);
   const [loadingTeachers, setLoadingTeachers] = useState(false);
-
-  // Enroll
-  const [selectedStudentIds, setSelectedStudentIds] = useState([]);
-  const [enrollSearch, setEnrollSearch] = useState('');
-  const [enrollLoading, setEnrollLoading] = useState(false);
-  const [enrollError, setEnrollError] = useState('');
 
   // Table
   const [tableSearch, setTableSearch] = useState('');
@@ -102,26 +94,8 @@ export default function ClassesPage() {
     await loadTeachersForCourse(item.courseId);
   };
 
-  const openEnroll = (cls) => {
-    setEnrollModal(cls);
-    setSelectedStudentIds([]);
-    setEnrollSearch('');
-    setEnrollError('');
-  };
-
-  const openStudents = async (cls) => {
-    setStudentsModal(cls);
-    setStudentsData(null);
-    try {
-      const r = await getClassStudents(cls.id);
-      setStudentsData(r.data);
-    } catch {
-      setStudentsData({ enrollments: [] });
-    }
-  };
-
-  const toggleStudent = (id) =>
-    setSelectedStudentIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  const openEnroll = (cls) => setEnrollModal(cls);
+  const openStudents = (cls) => setStudentsModal(cls);
 
   const handleSave = async () => {
     setSaving(true);
@@ -139,23 +113,6 @@ export default function ClassesPage() {
       );
     } finally { setSaving(false); }
   };
-
-  const handleEnroll = async () => {
-    if (selectedStudentIds.length === 0) { setEnrollError('Vui lòng chọn ít nhất một học viên.'); return; }
-    setEnrollLoading(true); setEnrollError('');
-    try {
-      await Promise.all(selectedStudentIds.map(studentId => enrollClass({ classId: enrollModal.id, studentId })));
-      setEnrollModal(null);
-      load();
-    } catch (e) {
-      setEnrollError(e.response?.data?.message || 'Ghi danh thất bại');
-    } finally { setEnrollLoading(false); }
-  };
-
-  const filteredStudents = students.filter(s =>
-    s.fullName?.toLowerCase().includes(enrollSearch.toLowerCase()) ||
-    s.email?.toLowerCase().includes(enrollSearch.toLowerCase())
-  );
 
   const filteredItems = tableSearch
     ? items.filter(c =>
@@ -407,89 +364,11 @@ export default function ClassesPage() {
         </Modal>
       )}
 
-      {/* ========== Modal thêm học viên ========== */}
+      {/* ========== Modal thêm học viên / danh sách học viên ========== */}
       {enrollModal && (
-        <Modal title={`Thêm học viên — ${enrollModal.title}`} onClose={() => setEnrollModal(null)}>
-          <div className="space-y-3">
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-              <input
-                value={enrollSearch}
-                onChange={e => setEnrollSearch(e.target.value)}
-                placeholder="Tìm theo tên, email..."
-                className="w-full bg-white/5 border border-white/10 rounded-xl pl-8 pr-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
-            <div className="border border-white/10 rounded-xl overflow-hidden max-h-72 overflow-y-auto">
-              {filteredStudents.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-6">Không tìm thấy học viên</p>
-              ) : filteredStudents.map(s => (
-                <label key={s.id} className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 cursor-pointer border-b border-white/10 last:border-0 transition-colors">
-                  <input
-                    type="checkbox"
-                    checked={selectedStudentIds.includes(s.id)}
-                    onChange={() => toggleStudent(s.id)}
-                    className="w-4 h-4 rounded border-white/15 text-indigo-300 focus:ring-indigo-500"
-                  />
-                  <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-slate-300 flex-shrink-0">
-                    {s.fullName?.[0]}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-white">{s.fullName}</p>
-                    <p className="text-xs text-slate-500">{s.email}</p>
-                  </div>
-                </label>
-              ))}
-            </div>
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-slate-500">
-                Đã chọn <span className="font-semibold text-indigo-300">{selectedStudentIds.length}</span> học viên
-              </span>
-              <div className="flex gap-2">
-                {selectedStudentIds.length > 0 && (
-                  <Button variant="ghost" onClick={() => setSelectedStudentIds([])}>Bỏ chọn</Button>
-                )}
-                <Button variant="outline" onClick={() => setEnrollModal(null)}>Huỷ</Button>
-                <Button onClick={handleEnroll} disabled={enrollLoading}>
-                  {enrollLoading ? 'Đang ghi danh...' : 'Ghi danh'}
-                </Button>
-              </div>
-            </div>
-            {enrollError && <p className="text-red-400 text-xs">{enrollError}</p>}
-          </div>
-        </Modal>
+        <EnrollStudentsModal classItem={enrollModal} students={students} onClose={() => setEnrollModal(null)} onEnrolled={load} />
       )}
-
-      {/* ========== Modal danh sách học viên ========== */}
-      {studentsModal && (
-        <Modal title={`Học viên — ${studentsModal.title}`} onClose={() => setStudentsModal(null)}>
-          {!studentsData ? (
-            <p className="text-sm text-slate-500 py-6 text-center">Đang tải...</p>
-          ) : studentsData.enrollments?.length === 0 ? (
-            <p className="text-sm text-slate-500 py-8 text-center">Chưa có học viên nào.</p>
-          ) : (
-            <div className="space-y-2 max-h-96 overflow-y-auto">
-              {studentsData.enrollments.map(e => (
-                <div key={e.id || e.student?.id} className="flex items-center justify-between bg-white/5 rounded-xl px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-indigo-500/15 flex items-center justify-center text-xs font-bold text-indigo-300">
-                      {e.student?.fullName?.[0]}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-white">{e.student?.fullName}</p>
-                      <p className="text-xs text-slate-500">{e.student?.email}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <p className="text-xs text-slate-400">{Number(e.progress ?? 0).toFixed(0)}% • {Number(e.avgScore ?? 0).toFixed(1)}đ</p>
-                    <Badge variant={enrollStatusVariant[e.status]}>{enrollStatusLabel[e.status]}</Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Modal>
-      )}
+      {studentsModal && <ClassStudentsModal classItem={studentsModal} onClose={() => setStudentsModal(null)} />}
 
       {confirm && (
         <Confirm
