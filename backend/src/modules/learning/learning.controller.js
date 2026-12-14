@@ -46,7 +46,7 @@ export const getClass = async (req, res, next) => {
   try { res.json(await learningService.getClass(req.params.id)); } catch (e) { next(e); }
 };
 export const updateClass = async (req, res, next) => {
-  try { res.json(await learningService.updateClass(req.params.id, req.body)); } catch (e) { next(e); }
+  try { res.json(await learningService.updateClass(req.params.id, req.body, req.user)); } catch (e) { next(e); }
 };
 export const deleteClass = async (req, res, next) => {
   try { await learningService.deleteClass(req.params.id); res.status(204).send(); } catch (e) { next(e); }

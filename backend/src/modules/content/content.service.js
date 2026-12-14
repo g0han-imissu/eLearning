@@ -1,5 +1,6 @@
 import ApiError from "../../utils/apiError.js";
 import * as repo from "./content.repository.js";
+import { parsePayload } from "./content.schemas.js";
 
 const parsePagination = (query) => {
   const page = Math.max(1, parseInt(query.page) || 1);
@@ -60,7 +61,11 @@ export const createModule = async ({ body, user }) => {
 };
 
 export const createContent = async ({ body, user }) => {
-  const { type, moduleId, title, orderIndex, payload } = body;
+  const { type, moduleId, title, orderIndex } = body;
+  // Quiz không gửi payload thì lấy tiêu đề content; video/tài liệu bắt buộc có payload (url)
+  const rawPayload = body.payload ?? (type === "QUIZ" ? { title } : null);
+  if (!rawPayload) throw new ApiError(400, "payload là bắt buộc với nội dung video/tài liệu");
+  const payload = parsePayload(type, rawPayload);
   const moduleItem = await repo.findModuleWithLecture(moduleId);
   if (!moduleItem) throw new ApiError(404, "Module not found");
   if (!user.roles.includes("ORG_ADMIN") && moduleItem.lecture.ownerId !== user.id) {
@@ -146,7 +151,8 @@ export const updateContent = async ({ id, body, user }) => {
   if (!user.roles.includes("ORG_ADMIN") && moduleItem.lecture.ownerId !== user.id) {
     throw new ApiError(403, "You can only edit your own lecture content");
   }
-  const { title, orderIndex, payload } = body;
+  const { title, orderIndex } = body;
+  const payload = parsePayload(content.type, body.payload, { partial: true });
   const updated = await repo.updateContentWithMedia({ id, type: content.type, title, orderIndex, payload });
   if (payload && moduleItem.lecture.classId) await repo.refreshClassProgress(moduleItem.lecture.classId);
   return updated;
