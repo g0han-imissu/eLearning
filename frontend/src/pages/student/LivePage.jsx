@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Mic, MicOff, Video, VideoOff, PhoneOff, AlertCircle, Users, GraduationCap } from 'lucide-react';
-import { saveLiveQuizResult } from '../../api/student.api';
 import useLiveRoom from '../../hooks/useLiveRoom';
 import VideoTile from '../../components/LiveRoom/VideoTile';
 import QuizPopup from '../../components/LiveRoom/QuizPopup';
@@ -13,21 +12,30 @@ export default function StudentLivePage() {
   const user = useAuthStore((s) => s.user);
 
   const [activeQuiz, setActiveQuiz] = useState(null);
-  const [quizDone, setQuizDone] = useState(false);
+  const [quizClosed, setQuizClosed] = useState(false);
+  const [quizGraded, setQuizGraded] = useState(null);
+  const [quizError, setQuizError] = useState(null);
 
   const handleQuizLaunched = useCallback((quiz) => {
     setActiveQuiz(quiz);
-    setQuizDone(false);
+    setQuizClosed(false);
+    setQuizGraded(null);
+    setQuizError(null);
   }, []);
 
   const handleQuizEnded = useCallback(() => {
     setActiveQuiz(null);
-    setQuizDone(false);
+    setQuizClosed(false);
+    setQuizGraded(null);
+    setQuizError(null);
   }, []);
+
+  // Điểm do server chấm; kết quả cũng được server lưu vào lịch sử quiz của lớp
+  const handleQuizGraded = useCallback((graded) => setQuizGraded(graded), []);
+  const handleQuizError = useCallback((err) => setQuizError(err?.message || 'Không nộp được bài'), []);
 
   const {
     agoraInfo,
-    realSessionId,
     joinError,
     agoraError,
     localTracks,
@@ -43,6 +51,8 @@ export default function StudentLivePage() {
     user,
     onQuizLaunched: handleQuizLaunched,
     onQuizEnded: handleQuizEnded,
+    onQuizGraded: handleQuizGraded,
+    onQuizError: handleQuizError,
   });
 
   // Định danh giảng viên theo role / teacherId — tuyệt đối không dùng remoteUsers[0]
@@ -51,19 +61,8 @@ export default function StudentLivePage() {
   );
   const otherParticipants = remoteParticipants.filter((p) => p.key !== teacherParticipant?.key);
 
-  const handleSubmitQuiz = (result) => {
-    submitQuiz(result);
-    setQuizDone(true);
-    // Lưu lịch sử để xem lại trong tab Quiz của lớp (lỗi lưu không chặn luồng live)
-    saveLiveQuizResult({
-      sessionId: realSessionId || sessionId,
-      title: activeQuiz?.title || 'Quiz live',
-      quizSnapshot: activeQuiz,
-      answers: result.answers,
-      correct: result.correct,
-      total: result.total,
-      scorePercent: result.scorePercent,
-    }).catch(() => {});
+  const handleSubmitQuiz = (selections) => {
+    submitQuiz(selections);
   };
 
   if (joinError) {
@@ -192,8 +191,15 @@ export default function StudentLivePage() {
       </div>
 
       {/* Quiz popup xuất hiện khi giảng viên phát */}
-      {activeQuiz && !quizDone && (
-        <QuizPopup quiz={activeQuiz} onSubmit={handleSubmitQuiz} />
+      {activeQuiz && !quizClosed && (
+        <QuizPopup
+          key={activeQuiz.id}
+          quiz={activeQuiz}
+          onSubmit={handleSubmitQuiz}
+          graded={quizGraded}
+          error={quizError}
+          onClose={() => setQuizClosed(true)}
+        />
       )}
     </div>
   );

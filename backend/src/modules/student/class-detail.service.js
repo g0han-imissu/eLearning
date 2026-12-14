@@ -216,32 +216,6 @@ export const saveContentProgress = async ({ classId, contentId, studentId, compl
 
 /* ================= Quiz ================= */
 
-// Lưu kết quả quiz phát trong buổi live — gọi ngay khi SV nộp bài trong phòng live
-export const saveLiveQuizResult = async ({ sessionId, studentId, title, quizSnapshot, answers, correct, total, scorePercent }) => {
-  const session = await prisma.liveSession.findUnique({
-    where: { id: sessionId },
-    select: { id: true, classId: true },
-  });
-  if (!session) throw new ApiError(404, "Session not found");
-  await assertEnrolled(session.classId, studentId);
-
-  if (!title || !Array.isArray(quizSnapshot?.questions)) throw new ApiError(400, "Thiếu dữ liệu quiz");
-
-  return prisma.liveQuizResult.create({
-    data: {
-      sessionId,
-      classId: session.classId,
-      studentId,
-      title,
-      quizSnapshot,
-      answers: answers ?? [],
-      correct: Number(correct) || 0,
-      total: Number(total) || quizSnapshot.questions.length,
-      scorePercent: Math.max(0, Math.min(100, Number(scorePercent) || 0)),
-    },
-  });
-};
-
 export const getLiveQuizResults = async ({ classId, studentId }) => {
   await assertEnrolled(classId, studentId);
   return prisma.liveQuizResult.findMany({

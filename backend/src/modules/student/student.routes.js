@@ -18,7 +18,7 @@ router.get("/classes/:classId/contents/:contentId/document-preview", classDetail
 router.post("/classes/:classId/contents/:contentId/progress", classDetail.saveProgress);
 router.get("/classes/:classId/quizzes", classDetail.quizzes);
 router.get("/classes/:classId/live-quiz-results", classDetail.liveQuizResults);
-router.post("/live-quiz-results", classDetail.saveLiveQuizResult);
+// Kết quả quiz live do socket server tự chấm và lưu (src/lib/socket.js) — không có endpoint ghi
 router.get("/quiz-attempts/:attemptId", classDetail.quizAttempt);
 router.get("/classes/:classId/assignments", classDetail.assignments);
 router.post("/classes/:classId/assignments/:assignmentId/submissions", classDetail.submitAssignment);

@@ -31,16 +31,6 @@ export const saveProgress = h((req) => cd.saveContentProgress({
 }));
 export const quizzes = h((req) => cd.getQuizzes({ classId: req.params.classId, studentId: req.user.id }));
 export const liveQuizResults = h((req) => cd.getLiveQuizResults({ classId: req.params.classId, studentId: req.user.id }));
-export const saveLiveQuizResult = h((req) => cd.saveLiveQuizResult({
-  sessionId: req.body.sessionId,
-  studentId: req.user.id,
-  title: req.body.title,
-  quizSnapshot: req.body.quizSnapshot,
-  answers: req.body.answers,
-  correct: req.body.correct,
-  total: req.body.total,
-  scorePercent: req.body.scorePercent,
-}));
 export const quizAttempt = h((req) => cd.getQuizAttempt({ attemptId: req.params.attemptId, studentId: req.user.id }));
 export const assignments = h((req) => cd.getAssignments({ classId: req.params.classId, studentId: req.user.id }));
 export const submitAssignment = h((req) => cd.submitAssignment({

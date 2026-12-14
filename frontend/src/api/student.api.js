@@ -16,7 +16,6 @@ export const saveContentProgress = (classId, contentId, data) =>
   api.post(`/student/classes/${classId}/contents/${contentId}/progress`, data);
 export const getClassQuizzes = (classId) => api.get(`/student/classes/${classId}/quizzes`);
 export const getLiveQuizResults = (classId) => api.get(`/student/classes/${classId}/live-quiz-results`);
-export const saveLiveQuizResult = (data) => api.post('/student/live-quiz-results', data);
 export const getQuizAttempt = (attemptId) => api.get(`/student/quiz-attempts/${attemptId}`);
 export const getClassAssignments = (classId) => api.get(`/student/classes/${classId}/assignments`);
 export const submitAssignment = (classId, assignmentId, data) =>

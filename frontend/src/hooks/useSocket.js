@@ -13,6 +13,8 @@ export default function useSocket({
   onQuizLaunched,
   onQuizResult,
   onQuizEnded,
+  onQuizGraded,
+  onQuizError,
 }) {
   const socketRef = useRef(null);
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -30,6 +32,8 @@ export default function useSocket({
       onQuizLaunched,
       onQuizResult,
       onQuizEnded,
+      onQuizGraded,
+      onQuizError,
     };
   });
 
@@ -60,6 +64,8 @@ export default function useSocket({
     socket.on('quiz:launched', (data) => cbRef.current.onQuizLaunched?.(data));
     socket.on('quiz:result', (data) => cbRef.current.onQuizResult?.(data));
     socket.on('quiz:ended', () => cbRef.current.onQuizEnded?.());
+    socket.on('quiz:graded', (data) => cbRef.current.onQuizGraded?.(data));
+    socket.on('quiz:error', (data) => cbRef.current.onQuizError?.(data));
 
     return () => {
       socket.off('connect', joinRoom);
@@ -74,7 +80,8 @@ export default function useSocket({
   }, []);
 
   const launchQuiz = useCallback((quiz) => socketRef.current?.emit('quiz:launch', { sessionId, quiz }), [sessionId]);
-  const submitQuiz = useCallback((result) => socketRef.current?.emit('quiz:submit', { sessionId, result }), [sessionId]);
+  // Chỉ gửi chỉ số đáp án đã chọn — server tự chấm
+  const submitQuiz = useCallback((selections) => socketRef.current?.emit('quiz:submit', { sessionId, selections }), [sessionId]);
   const endQuiz = useCallback(() => socketRef.current?.emit('quiz:end', { sessionId }), [sessionId]);
 
   return { launchQuiz, submitQuiz, endQuiz, emitMediaState };

@@ -1,27 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Clock, CheckCircle, Sparkles } from 'lucide-react';
+import { Clock, CheckCircle, Sparkles, Loader2, AlertCircle } from 'lucide-react';
 
-// Học sinh nhận được khi giảng viên phát quiz
-export default function QuizPopup({ quiz, onSubmit }) {
+// Học sinh nhận được khi giảng viên phát quiz.
+// Quiz nhận về KHÔNG có đáp án đúng; popup chỉ gửi lựa chọn, điểm do server chấm (prop `graded`).
+export default function QuizPopup({ quiz, onSubmit, graded, error, onClose }) {
   const [selected, setSelected] = useState({}); // { questionIndex: answerIndex }
   const [submitted, setSubmitted] = useState(false);
   const timeLimit = quiz.timeLimitSec || 30;
   const [timeLeft, setTimeLeft] = useState(timeLimit);
-  const [score, setScore] = useState(null);
 
   const handleSubmit = useCallback(() => {
     if (submitted) return;
-    let correct = 0;
-    const answers = quiz.questions.map((q, qi) => {
-      const ai = selected[qi];
-      const isCorrect = ai !== undefined && !!q.answers[ai]?.isCorrect;
-      if (isCorrect) correct++;
-      return { questionIndex: qi, selectedIndex: ai ?? null, isCorrect };
-    });
-    const pct = Math.round((correct / quiz.questions.length) * 100);
-    setScore(pct);
     setSubmitted(true);
-    onSubmit({ correct, total: quiz.questions.length, scorePercent: pct, answers });
+    onSubmit(quiz.questions.map((_, qi) => selected[qi] ?? null));
   }, [onSubmit, quiz.questions, selected, submitted]);
 
   useEffect(() => {
@@ -65,13 +56,31 @@ export default function QuizPopup({ quiz, onSubmit }) {
           )}
         </div>
 
-        {submitted ? (
+        {error ? (
           <div className="px-6 py-10 text-center">
-            <div className="w-20 h-20 rounded-full bg-emerald-500/15 ring-1 ring-emerald-500/30 flex items-center justify-center mx-auto mb-4">
-              <CheckCircle size={36} className="text-emerald-300" />
+            <div className="w-20 h-20 rounded-full bg-red-500/15 ring-1 ring-red-500/30 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle size={36} className="text-red-300" />
             </div>
-            <p className="text-3xl font-bold text-white mb-1">{score}%</p>
-            <p className="text-slate-400 text-sm">Đã nộp bài thành công</p>
+            <p className="text-slate-200 text-sm mb-5">{error}</p>
+            <button onClick={onClose} className="px-5 py-2 rounded-xl text-sm text-white bg-white/10 hover:bg-white/15">Đóng</button>
+          </div>
+        ) : submitted ? (
+          <div className="px-6 py-10 text-center">
+            {graded ? (
+              <>
+                <div className="w-20 h-20 rounded-full bg-emerald-500/15 ring-1 ring-emerald-500/30 flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle size={36} className="text-emerald-300" />
+                </div>
+                <p className="text-3xl font-bold text-white mb-1">{graded.scorePercent}%</p>
+                <p className="text-slate-400 text-sm">Đúng {graded.correct}/{graded.total} câu — đã nộp bài thành công</p>
+                <button onClick={onClose} className="mt-5 px-5 py-2 rounded-xl text-sm text-white bg-white/10 hover:bg-white/15">Đóng</button>
+              </>
+            ) : (
+              <>
+                <Loader2 size={36} className="text-indigo-300 animate-spin mx-auto mb-4" />
+                <p className="text-slate-400 text-sm">Đang chấm bài...</p>
+              </>
+            )}
           </div>
         ) : (
           <div className="px-6 py-5 space-y-6">

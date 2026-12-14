@@ -37,6 +37,8 @@ export default function QuizLauncher({ onLaunch, onClose }) {
   const handleLaunch = () => {
     if (!title.trim()) return alert('Nhập tiêu đề quiz');
     if (questions.some(q => !q.content.trim())) return alert('Điền nội dung câu hỏi');
+    if (questions.some(q => q.answers.some(a => !a.content.trim()))) return alert('Điền nội dung tất cả đáp án');
+    if (questions.some(q => !q.answers.some(a => a.isCorrect))) return alert('Mỗi câu hỏi cần chọn 1 đáp án đúng');
     onLaunch({ title, timeLimitSec, questions });
   };
 

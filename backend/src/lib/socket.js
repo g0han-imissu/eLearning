@@ -3,8 +3,13 @@ import jwt from "jsonwebtoken";
 import { jwtSecret } from "../config/env.js";
 import { prismaAdmin } from "./prisma.js";
 import { resolveAgoraUidForUser } from "../modules/live/agoraUid.js";
+import { normalizeQuiz, publicQuiz, fullSnapshot, gradeQuiz, isSubmissionOpen } from "./liveQuiz.js";
 
 const ACTIVE_ENROLL_STATUSES = new Set(["ENROLLED", "IN_PROGRESS", "COMPLETED"]);
+const HOST_ROLES = new Set(["TEACHER", "ORG_ADMIN"]);
+
+// room -> quiz đang chạy (đáp án chỉ nằm trên server)
+const activeQuizzes = new Map();
 
 let io;
 
@@ -63,6 +68,7 @@ export const initSocket = (httpServer) => {
 
     // Chỉ phát room:left nếu user không còn socket nào khác đang ở trong phòng (tránh race khi reconnect/multi-tab)
     const remaining = await io.in(room).fetchSockets();
+    if (remaining.length === 0) activeQuizzes.delete(room);
     const stillInRoom = remaining.some((s) => s.user?.userId === userId);
     if (!stillInRoom) {
       io.to(room).emit("room:left", { userId, agoraUid });
@@ -132,6 +138,7 @@ export const initSocket = (httpServer) => {
 
       socket.data.room = room;
       socket.data.sessionId = session.id;
+      socket.data.classId = session.classId;
       socket.data.name = socket.user.fullName;
       socket.data.participant = participant;
 
@@ -153,6 +160,21 @@ export const initSocket = (httpServer) => {
       });
 
       io.to(room).emit("room:joined", participant);
+
+      // Sinh viên vào muộn / reconnect: nhận quiz đang chạy nếu chưa nộp và còn giờ
+      const running = activeQuizzes.get(room);
+      if (
+        running &&
+        role === "STUDENT" &&
+        !running.submissions.has(socket.user.userId) &&
+        isSubmissionOpen(running)
+      ) {
+        const remainingSec = Math.max(
+          1,
+          Math.floor((running.launchedAt + running.timeLimitSec * 1000 - Date.now()) / 1000)
+        );
+        socket.emit("quiz:launched", { ...publicQuiz(running), timeLimitSec: remainingSec });
+      }
     });
 
     socket.on("media:state", ({ micOn, camOn } = {}) => {
@@ -171,23 +193,80 @@ export const initSocket = (httpServer) => {
       leaveCurrentRoom(socket).catch(() => {});
     });
 
-    // Các event quiz chỉ phát trong room đã join — bỏ qua sessionId từ client
-    socket.on("quiz:launch", ({ quiz }) => {
-      if (socket.data.room) socket.to(socket.data.room).emit("quiz:launched", quiz);
+    // Các event quiz chỉ phát trong room đã join — bỏ qua sessionId từ client.
+    // Role lấy từ participant do server tính lúc join-room, không tin client.
+    const isHost = () => HOST_ROLES.has(socket.data?.participant?.role);
+
+    socket.on("quiz:launch", ({ quiz } = {}) => {
+      const room = socket.data?.room;
+      if (!room) return;
+      if (!isHost()) {
+        socket.emit("quiz:error", { message: "Chỉ giảng viên mới được phát quiz" });
+        return;
+      }
+      const normalized = normalizeQuiz(quiz);
+      if (!normalized) {
+        socket.emit("quiz:error", { message: "Quiz không hợp lệ (mỗi câu cần ít nhất 2 đáp án và 1 đáp án đúng)" });
+        return;
+      }
+      normalized.sessionId = socket.data.sessionId;
+      normalized.classId = socket.data.classId;
+      activeQuizzes.set(room, normalized);
+      socket.to(room).emit("quiz:launched", publicQuiz(normalized));
     });
 
-    socket.on("quiz:submit", ({ result }) => {
-      if (socket.data.room) {
-        socket.to(socket.data.room).emit("quiz:result", {
-          userId: socket.user.userId,
-          name: socket.user.fullName,
-          ...result,
+    // Sinh viên chỉ gửi chỉ số đáp án đã chọn; server chấm và lưu
+    socket.on("quiz:submit", async ({ selections } = {}) => {
+      const room = socket.data?.room;
+      if (!room || socket.data?.participant?.role !== "STUDENT") return;
+
+      const quiz = activeQuizzes.get(room);
+      const userId = socket.user.userId;
+      if (!quiz) {
+        socket.emit("quiz:error", { message: "Quiz đã kết thúc" });
+        return;
+      }
+      if (quiz.submissions.has(userId)) return; // chỉ nộp 1 lần
+      if (!isSubmissionOpen(quiz)) {
+        socket.emit("quiz:error", { message: "Đã hết thời gian làm bài" });
+        return;
+      }
+
+      const graded = gradeQuiz(quiz, selections);
+      quiz.submissions.set(userId, graded);
+
+      socket.emit("quiz:graded", { quizId: quiz.id, ...graded });
+      // Kết quả chỉ gửi cho giảng viên/admin trong phòng, không lộ điểm cho sinh viên khác
+      const result = { userId, name: socket.user.fullName, ...graded };
+      const inRoom = await io.in(room).fetchSockets();
+      for (const s of inRoom) {
+        if (HOST_ROLES.has(s.data?.participant?.role)) s.emit("quiz:result", result);
+      }
+
+      try {
+        await prismaAdmin.liveQuizResult.create({
+          data: {
+            sessionId: quiz.sessionId,
+            classId: quiz.classId,
+            studentId: userId,
+            title: quiz.title,
+            quizSnapshot: fullSnapshot(quiz),
+            answers: graded.answers,
+            correct: graded.correct,
+            total: graded.total,
+            scorePercent: graded.scorePercent,
+          },
         });
+      } catch (e) {
+        console.error("Failed to save live quiz result:", e.message);
       }
     });
 
     socket.on("quiz:end", () => {
-      if (socket.data.room) socket.to(socket.data.room).emit("quiz:ended");
+      const room = socket.data?.room;
+      if (!room || !isHost()) return;
+      activeQuizzes.delete(room);
+      socket.to(room).emit("quiz:ended");
     });
 
     socket.on("disconnect", () => {

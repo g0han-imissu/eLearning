@@ -10,6 +10,8 @@ export default function useLiveRoom({
   onQuizLaunched,
   onQuizResult,
   onQuizEnded,
+  onQuizGraded,
+  onQuizError,
 }) {
   const [joinState, setJoinState] = useState({ requestedId: null, data: null, error: null });
   const [directoryState, setDirectoryState] = useState({ sessionId: null, list: [] });
@@ -147,6 +149,8 @@ export default function useLiveRoom({
     onQuizLaunched,
     onQuizResult,
     onQuizEnded,
+    onQuizGraded,
+    onQuizError,
   });
 
   // Fallback: nếu thấy Agora UID chưa có trong danh bạ hiện tại thì đồng bộ lại từ backend

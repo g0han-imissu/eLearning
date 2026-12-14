@@ -17,7 +17,14 @@ export default function TeacherLivePage() {
   const [quizResults, setQuizResults] = useState([]);
 
   const handleQuizResult = useCallback((result) => {
-    setQuizResults((prev) => [...prev, result]);
+    // Mỗi sinh viên chỉ có 1 kết quả (server cũng chặn nộp lại)
+    setQuizResults((prev) => [...prev.filter((r) => r.userId !== result.userId), result]);
+  }, []);
+
+  // Server từ chối quiz (không hợp lệ / không có quyền) — gỡ trạng thái "đang chạy"
+  const handleQuizError = useCallback((err) => {
+    setActiveQuiz(null);
+    alert(err?.message || 'Không phát được quiz');
   }, []);
 
   const {
@@ -37,6 +44,7 @@ export default function TeacherLivePage() {
     sessionId,
     user,
     onQuizResult: handleQuizResult,
+    onQuizError: handleQuizError,
   });
 
   const studentCount = remoteParticipants.filter((p) => p.role !== 'TEACHER').length;
