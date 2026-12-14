@@ -1,6 +1,6 @@
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
-import { jwtSecret } from "../config/env.js";
+import { jwtSecret, corsOrigin } from "../config/env.js";
 import { prismaAdmin } from "./prisma.js";
 import { resolveAgoraUidForUser } from "../modules/live/agoraUid.js";
 import { normalizeQuiz, publicQuiz, fullSnapshot, gradeQuiz, isSubmissionOpen } from "./liveQuiz.js";
@@ -15,7 +15,7 @@ let io;
 
 export const initSocket = (httpServer) => {
   io = new Server(httpServer, {
-    cors: { origin: "*", methods: ["GET", "POST"] },
+    cors: { origin: corsOrigin, methods: ["GET", "POST"] },
   });
 
   // Xác thực JWT + load user từ DB (kiểm tra trạng thái user, role và organization)

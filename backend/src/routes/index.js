@@ -14,6 +14,7 @@ import quizRoutes from "../modules/quiz/quiz.routes.js";
 import chatRoutes from "../modules/chat/chat.routes.js";
 import platformRoutes from "../modules/platform/platform.routes.js";
 import { submitRegistration } from "../modules/platform/platform.controller.js";
+import { orgRegistrationLimiter } from "../middlewares/rateLimit.middleware.js";
 
 const router = Router();
 
@@ -21,7 +22,7 @@ const router = Router();
 const authed = [authMiddleware, tenantMiddleware];
 
 // Public: trường/doanh nghiệp gửi yêu cầu đăng ký sử dụng nền tảng
-router.post("/organization-registrations", submitRegistration);
+router.post("/organization-registrations", orgRegistrationLimiter, submitRegistration);
 
 // Super Admin: quản trị nền tảng (không qua tenantMiddleware — thao tác xuyên org)
 router.use("/platform", authMiddleware, requireRoles("SUPER_ADMIN"), platformRoutes);

@@ -6,15 +6,18 @@ import path from "path";
 import { fileURLToPath } from "url";
 import routes from "./routes/index.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
-import { nodeEnv } from "./config/env.js";
+import { nodeEnv, corsOrigin } from "./config/env.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 
+// Chạy sau proxy (Render) — cần để req.ip là IP thật của client (dùng cho rate limit)
+app.set("trust proxy", 1);
+
 // CSP tắt vì app cần kết nối Agora/Cloudinary từ trình duyệt
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "cross-origin" } }));
-app.use(cors());
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json({ limit: "10mb" }));
 app.use(morgan(nodeEnv === "production" ? "combined" : "dev"));
 
