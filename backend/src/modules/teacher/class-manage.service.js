@@ -1,5 +1,6 @@
 import prisma from "../../lib/prisma.js";
 import ApiError from "../../utils/apiError.js";
+import { notifyClassStudents, notifyUsers } from "../../lib/notify.js";
 
 // GV chỉ thao tác trên lớp mình phụ trách; ORG_ADMIN thao tác mọi lớp trong org
 export const assertClassAccess = async ({ classId, user }) => {
@@ -32,7 +33,7 @@ export const listAssignments = async ({ classId, user }) => {
 export const createAssignment = async ({ classId, user, data }) => {
   await assertClassAccess({ classId, user });
   if (!data.title || data.title.length < 2) throw new ApiError(400, "Thiếu tiêu đề bài tập");
-  return prisma.assignment.create({
+  const created = await prisma.assignment.create({
     data: {
       classId,
       title: data.title,
@@ -44,6 +45,10 @@ export const createAssignment = async ({ classId, user, data }) => {
       isPublished: data.isPublished ?? true,
     },
   });
+  if (created.isPublished) {
+    notifyClassStudents(classId, { type: "ASSIGNMENT", title: `Bài tập mới: ${created.title}`, link: `/student/class/${classId}` });
+  }
+  return created;
 };
 
 export const updateAssignment = async ({ classId, assignmentId, user, data }) => {
@@ -88,17 +93,25 @@ export const gradeSubmission = async ({ classId, submissionId, user, score, feed
   await assertClassAccess({ classId, user });
   const submission = await prisma.assignmentSubmission.findFirst({
     where: { id: submissionId, assignment: { classId } },
-    include: { assignment: { select: { maxScore: true } } },
+    include: { assignment: { select: { maxScore: true, title: true } } },
   });
   if (!submission) throw new ApiError(404, "Submission not found");
   const s = Number(score);
   if (Number.isNaN(s) || s < 0 || s > Number(submission.assignment.maxScore)) {
     throw new ApiError(400, `Điểm phải từ 0 đến ${submission.assignment.maxScore}`);
   }
-  return prisma.assignmentSubmission.update({
+  const graded = await prisma.assignmentSubmission.update({
     where: { id: submissionId },
     data: { score: s, feedback: feedback ?? null, status: "GRADED", gradedAt: new Date() },
   });
+  notifyUsers(user.organizationId, [submission.studentId], {
+    type: "GRADED",
+    title: `Bài nộp đã được chấm: ${s}/${Number(submission.assignment.maxScore)} điểm`,
+    body: submission.assignment.title,
+    classId,
+    link: `/student/class/${classId}`,
+  });
+  return graded;
 };
 
 /* ================= Announcements ================= */
@@ -118,9 +131,11 @@ export const listAnnouncements = async ({ classId, user }) => {
 export const createAnnouncement = async ({ classId, user, title, body }) => {
   await assertClassAccess({ classId, user });
   if (!title || !body) throw new ApiError(400, "Thiếu tiêu đề hoặc nội dung");
-  return prisma.announcement.create({
+  const created = await prisma.announcement.create({
     data: { classId, authorId: user.id, title, body },
   });
+  notifyClassStudents(classId, { type: "ANNOUNCEMENT", title: `Thông báo: ${title}`, link: `/student/class/${classId}` });
+  return created;
 };
 
 export const deleteAnnouncement = async ({ classId, announcementId, user }) => {

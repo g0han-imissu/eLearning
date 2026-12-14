@@ -1,6 +1,7 @@
 import agoraPkg from "agora-token";
 const { RtcTokenBuilder, RtcRole } = agoraPkg;
 import ApiError from "../../utils/apiError.js";
+import { notifyClassStudents } from "../../lib/notify.js";
 import { agoraAppId, agoraAppCertificate } from "../../config/env.js";
 import * as repo from "./live.repository.js";
 import { resolveAgoraUidForUser } from "./agoraUid.js";
@@ -112,6 +113,12 @@ export const joinSession = async ({ sessionId, user }) => {
         startAt: new Date(),
       });
       session = await repo.findLiveSessionWithClass(created.id);
+      notifyClassStudents(classItem.id, {
+        type: "LIVE",
+        title: "Buổi học trực tuyến đã bắt đầu",
+        body: classItem.title,
+        link: `/student/live/${classItem.id}`,
+      });
     }
   }
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
+import NotificationBell from './NotificationBell';
 
 export default function DashboardShell({ title, subtitle, links }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +29,8 @@ export default function DashboardShell({ title, subtitle, links }) {
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
+        <NotificationBell />
+        <main className="flex-1 overflow-auto px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:pt-16 lg:pb-9">
           <div className="mx-auto w-full max-w-[1400px]"><Outlet /></div>
         </main>
       </div>
