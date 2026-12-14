@@ -4,8 +4,14 @@ import {
   getMyProfile, getMyTeacherCourses, setMyTeacherCourses,
 } from "./teacher.controller.js";
 import * as classManage from "./class-manage.controller.js";
+import * as report from "./report.controller.js";
 
 const router = Router();
+
+// Báo cáo / KPI học tập
+router.get("/reports/overview", report.overview);
+router.get("/classes/:classId/report", report.classReport);
+router.get("/classes/:classId/report.xlsx", report.classReportXlsx);
 
 // Bài tập
 router.get("/classes/:classId/assignments", classManage.listAssignments);

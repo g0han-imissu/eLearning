@@ -24,6 +24,12 @@ export const getAnnouncements = (classId) => api.get(`/teacher/classes/${classId
 export const createAnnouncement = (classId, data) => api.post(`/teacher/classes/${classId}/announcements`, data);
 export const deleteAnnouncement = (classId, id) => api.delete(`/teacher/classes/${classId}/announcements/${id}`);
 
+// Báo cáo / KPI
+export const getReportsOverview = () => api.get('/teacher/reports/overview');
+export const getClassReport = (classId) => api.get(`/teacher/classes/${classId}/report`);
+export const downloadClassReport = (classId) =>
+  api.get(`/teacher/classes/${classId}/report.xlsx`, { responseType: 'blob' });
+
 // Cài đặt quiz
 export const updateQuizSettings = (classId, quizId, data) =>
   api.patch(`/teacher/classes/${classId}/quizzes/${quizId}/settings`, data);

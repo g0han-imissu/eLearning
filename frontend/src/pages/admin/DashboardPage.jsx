@@ -5,6 +5,7 @@ import { getUsers } from '../../api/users.api';
 import { getPrograms, getCourses, getClasses } from '../../api/learning.api';
 import { getLectures } from '../../api/content.api';
 import useAuthStore from '../../stores/authStore';
+import ClassKpiOverview from '../../components/report/ClassKpiOverview';
 
 export default function AdminDashboard() {
   const user = useAuthStore((s) => s.user);
@@ -106,6 +107,9 @@ export default function AdminDashboard() {
           </div>
         ))}
       </div>
+
+      {/* KPI học tập theo lớp + cảnh báo nguy cơ bỏ học */}
+      <ClassKpiOverview />
 
       {/* Recent users table */}
       <div className="glass overflow-hidden">

@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Video, Users, Calendar, CheckCircle, XCircle, Bell, BarChart2, Award, BookOpen, ClipboardList, Megaphone } from 'lucide-react';
+import { Video, Users, Calendar, CheckCircle, XCircle, Bell, BarChart2, Award, BookOpen, ClipboardList, Megaphone, FileSpreadsheet } from 'lucide-react';
 import { getMyClasses, getClassStudents, getClassRequests, handleEnrollmentRequest } from '../../api/teacher.api';
 import Modal from '../../components/ui/Modal';
 import AssignmentsModal from '../../components/teacher/AssignmentsModal';
 import AnnouncementsModal from '../../components/teacher/AnnouncementsModal';
+import ClassReportModal from '../../components/report/ClassReportModal';
 
 function ProgressBar({ value }) {
   return (
@@ -26,6 +27,7 @@ export default function TeacherClassesPage() {
   const [expandedClass, setExpandedClass] = useState(null);
   const [assignmentsModal, setAssignmentsModal] = useState(null);
   const [announcementsModal, setAnnouncementsModal] = useState(null);
+  const [reportModal, setReportModal] = useState(null);
   const navigate = useNavigate();
 
   const load = useCallback(async () => {
@@ -171,6 +173,13 @@ export default function TeacherClassesPage() {
                     </div>
 
                     <button
+                      onClick={() => setReportModal(cls)}
+                      className="w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-semibold rounded-xl py-2.5 transition-colors"
+                    >
+                      <FileSpreadsheet size={14} />Báo cáo &amp; xuất Excel
+                    </button>
+
+                    <button
                       onClick={() => navigate(`/teacher/live/${cls.id}`)}
                       className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-500 to-violet-600 hover:brightness-110 text-white text-xs font-semibold rounded-xl py-2.5 transition-colors"
                     >
@@ -268,6 +277,7 @@ export default function TeacherClassesPage() {
 
       {assignmentsModal && <AssignmentsModal classItem={assignmentsModal} onClose={() => setAssignmentsModal(null)} />}
       {announcementsModal && <AnnouncementsModal classItem={announcementsModal} onClose={() => setAnnouncementsModal(null)} />}
+      {reportModal && <ClassReportModal classItem={reportModal} onClose={() => setReportModal(null)} />}
     </div>
   );
 }

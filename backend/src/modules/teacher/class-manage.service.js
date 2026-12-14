@@ -2,7 +2,7 @@ import prisma from "../../lib/prisma.js";
 import ApiError from "../../utils/apiError.js";
 
 // GV chỉ thao tác trên lớp mình phụ trách; ORG_ADMIN thao tác mọi lớp trong org
-const assertClassAccess = async ({ classId, user }) => {
+export const assertClassAccess = async ({ classId, user }) => {
   const isAdmin = user.roles.includes("ORG_ADMIN");
   const classItem = await prisma.class.findFirst({
     where: isAdmin ? { id: classId } : { id: classId, teacherId: user.id },
