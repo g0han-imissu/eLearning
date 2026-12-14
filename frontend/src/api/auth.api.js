@@ -10,3 +10,5 @@ export const firstChangePassword = (data) => api.post('/auth/first-password', da
 export const requestChangePassword = () => api.post('/auth/change-password/request');
 export const confirmChangePassword = (data) => api.post('/auth/change-password/confirm', data);
 export const updateProfile = (data) => api.patch('/auth/profile', data);
+export const forgotPassword = (data) => api.post('/auth/forgot-password', data);
+export const resetPassword = (data) => api.post('/auth/reset-password', data);

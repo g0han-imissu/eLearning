@@ -4,6 +4,7 @@ import {
   register, login, refresh, logout,
   requestChangePassword, confirmChangePassword,
   updateProfile, verifyEmail, activateAccount, firstChangePassword,
+  forgotPassword, resetPassword,
 } from "./auth.controller.js";
 import {
   loginLimiter, registerLimiter, otpLimiter, tokenLimiter,
@@ -16,6 +17,8 @@ router.get("/verify-email", tokenLimiter, verifyEmail);
 router.post("/activate", tokenLimiter, activateAccount);
 router.post("/login", loginLimiter, login);
 router.post("/refresh", tokenLimiter, refresh);
+router.post("/forgot-password", otpLimiter, forgotPassword);
+router.post("/reset-password", otpLimiter, resetPassword);
 router.post("/logout", authMiddleware, logout);
 router.post("/first-password", authMiddleware, tokenLimiter, firstChangePassword);
 router.post("/change-password/request", authMiddleware, otpLimiter, requestChangePassword);

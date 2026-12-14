@@ -6,6 +6,7 @@ import RegisterPage from '../pages/auth/RegisterPage';
 import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
 import ActivateAccountPage from '../pages/auth/ActivateAccountPage';
 import FirstPasswordPage from '../pages/auth/FirstPasswordPage';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 import OrgRegisterPage from '../pages/public/OrgRegisterPage';
 
 import AdminLayout from '../components/layout/AdminLayout';
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
   { path: '/verify-email', element: <VerifyEmailPage /> },
   { path: '/activate-account', element: <ActivateAccountPage /> },
   { path: '/first-password', element: <FirstPasswordPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
   { path: '/org-register', element: <OrgRegisterPage /> },
 
   {

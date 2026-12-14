@@ -179,12 +179,16 @@ export const logout = async ({ refreshToken, logoutAll, userId }) => {
   return { message: "Logged out successfully" };
 };
 
+// OTP 6 số sinh bằng CSPRNG
+const generateOtp = () => String(crypto.randomInt(100000, 1000000));
+const OTP_TTL_MS = 10 * 60 * 1000; // 10 phút
+
 export const requestChangePassword = async ({ userId }) => {
   const user = await findUserById(userId);
   if (!user) throw new ApiError(404, "User not found");
 
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 phút
+  const otp = generateOtp();
+  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
 
   await upsertPasswordOtp({ userId, otp, expiresAt });
   await sendOtpEmail({ to: user.email, otp });
@@ -216,6 +220,48 @@ export const confirmChangePassword = async ({ userId, otp, currentPassword, newP
   await deleteAllRefreshTokensByUser(userId);
 
   return { message: "Password changed successfully. Please login again." };
+};
+
+// ----- Quên mật khẩu (chưa đăng nhập) -----
+// Luôn trả cùng một thông báo để không lộ email nào có tài khoản.
+const FORGOT_MESSAGE = "Nếu email tồn tại trong hệ thống, mã khôi phục đã được gửi. Mã có hiệu lực 10 phút.";
+
+export const forgotPassword = async ({ email }) => {
+  const user = await findUserByEmail(email.trim());
+  if (!user || user.status !== "ACTIVE" || !user.email) return { message: FORGOT_MESSAGE };
+
+  const otp = generateOtp();
+  await upsertPasswordOtp({ userId: user.id, otp, expiresAt: new Date(Date.now() + OTP_TTL_MS) });
+  try {
+    await sendOtpEmail({ to: user.email, otp, purpose: "reset" });
+  } catch (e) {
+    // Không lộ lỗi cấu hình email cho người dùng ẩn danh; log để admin xử lý
+    console.error("Failed to send reset OTP:", e.message);
+    if (process.env.NODE_ENV !== "production") console.log(`[EMAIL FALLBACK] OTP khôi phục cho ${user.email}: ${otp}`);
+  }
+  return { message: FORGOT_MESSAGE };
+};
+
+export const resetPassword = async ({ email, otp, newPassword }) => {
+  const invalid = new ApiError(400, "Mã OTP không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu mã mới.");
+  const user = await findUserByEmail(email.trim());
+  if (!user) throw invalid;
+
+  const record = await findPasswordOtp(user.id);
+  if (!record) throw invalid;
+  // Sai 1 lần là huỷ mã — chống dò OTP 6 số
+  if (record.expiresAt < new Date() || record.otp !== otp) {
+    await deletePasswordOtp(user.id);
+    throw invalid;
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await updateUser(user.id, { passwordHash, mustChangePassword: false });
+  await deletePasswordOtp(user.id);
+  await clearTempPasswordForUser(user.id);
+  await deleteAllRefreshTokensByUser(user.id); // đăng xuất mọi thiết bị
+
+  return { message: "Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới." };
 };
 
 export const updateProfile = async ({ userId, data }) => {

@@ -127,16 +127,18 @@ export const sendUserInviteEmail = async ({ to, fullName, orgName, username, act
   });
 };
 
-export const sendOtpEmail = async ({ to, otp }) => {
+// purpose: "change" (đổi mật khẩu khi đã đăng nhập) | "reset" (quên mật khẩu)
+export const sendOtpEmail = async ({ to, otp, purpose = "change" }) => {
   assertConfigured();
+  const isReset = purpose === "reset";
   await transporter.sendMail({
     from: `"LMS System" <${emailUser}>`,
     to,
-    subject: "Mã xác nhận đổi mật khẩu",
+    subject: isReset ? "Mã khôi phục mật khẩu" : "Mã xác nhận đổi mật khẩu",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2 style="color: #333;">Xác nhận đổi mật khẩu</h2>
-        <p>Bạn đã yêu cầu đổi mật khẩu. Nhập mã OTP bên dưới để xác nhận:</p>
+        <h2 style="color: #333;">${isReset ? "Khôi phục mật khẩu" : "Xác nhận đổi mật khẩu"}</h2>
+        <p>${isReset ? "Bạn đã yêu cầu đặt lại mật khẩu." : "Bạn đã yêu cầu đổi mật khẩu."} Nhập mã OTP bên dưới để xác nhận:</p>
         <div style="
           font-size: 36px;
           font-weight: bold;

@@ -84,6 +84,31 @@ export const confirmChangePassword = async (req, res, next) => {
   }
 };
 
+const forgotPasswordSchema = z.object({ email: z.email() });
+const resetPasswordSchema = z.object({
+  email: z.email(),
+  otp: z.string().regex(/^\d{6}$/, "OTP gồm 6 chữ số"),
+  newPassword: z.string().min(6),
+});
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = forgotPasswordSchema.parse(req.body);
+    return res.json(await authService.forgotPassword({ email }));
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const data = resetPasswordSchema.parse(req.body);
+    return res.json(await authService.resetPassword(data));
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const updateProfile = async (req, res, next) => {
   try {
     const result = await authService.updateProfile({ userId: req.user.id, data: req.body });

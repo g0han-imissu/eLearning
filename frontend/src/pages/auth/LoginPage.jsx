@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { LogIn } from 'lucide-react';
 import { login } from '../../api/auth.api';
@@ -9,6 +9,7 @@ import FormField, { Input, Button } from '../../components/ui/FormField';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const notice = useLocation().state?.message;
   const setAuth = useAuthStore((s) => s.setAuth);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,6 +43,9 @@ export default function LoginPage() {
       <h1 className="text-2xl font-bold text-white tracking-tight">Chào mừng trở lại 👋</h1>
       <p className="text-slate-400 text-sm mt-2 mb-10">Đăng nhập để tiếp tục vào hệ thống</p>
 
+      {notice && !error && (
+        <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl px-4 py-3 mb-5 text-sm">{notice}</div>
+      )}
       {error && (
         <div className="bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl px-4 py-3 mb-5 text-sm">{error}</div>
       )}
@@ -64,6 +68,9 @@ export default function LoginPage() {
             {...register('password', { required: 'Vui lòng nhập mật khẩu' })}
           />
         </FormField>
+        <div className="text-right -mt-3">
+          <Link to="/forgot-password" className="text-xs text-indigo-300 hover:text-indigo-200 hover:underline">Quên mật khẩu?</Link>
+        </div>
 
         <Button type="submit" disabled={loading} className="w-full !py-3 !mt-8">
           <LogIn size={16} />
