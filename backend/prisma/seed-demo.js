@@ -197,7 +197,7 @@ async function main() {
       data: { classId: cls.id, title: `Buổi học trực tuyến ${daysAgo(d).toLocaleDateString("vi-VN")}`, startAt: daysAgo(d), endAt: new Date(daysAgo(d).getTime() + 90 * 60 * 1000) },
     }));
   }
-  const present = [[0, 1, 2, 3], [0, 1, 2]];
+  const present = [[0, 1, 2, 3], [0, 1]]; // sv3 vắng 1 buổi → mức nguy cơ "Trung bình"
   for (const [i, ses] of sessions.entries()) {
     for (const si of present[i]) {
       await prisma.sessionAttendance.create({

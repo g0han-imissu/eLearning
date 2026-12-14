@@ -193,12 +193,14 @@ erDiagram
 
 ## Mô tả các bảng
 
+> Sơ đồ phía trên là thiết kế ban đầu. Nguồn chính xác là `backend/prisma/schema.prisma`; hệ thống hiện có thêm nhóm đa tổ chức (`organizations`, `organization_registration_requests`), import người dùng (`import_jobs`, `import_rows`), bài tập/thông báo (`assignments`, `assignment_submissions`, `announcements`), tiến độ (`content_progress`) và chat (`conversations`, `messages`).
+
 ### Nhóm Người dùng
 
 | Bảng | Mô tả |
 |------|-------|
 | `users` | Lưu thông tin tài khoản. `status`: PENDING (chờ duyệt) → ACTIVE → INACTIVE |
-| `roles` | 3 vai trò: ADMIN, TEACHER, STUDENT |
+| `roles` | SUPER_ADMIN (nền tảng), ORG_ADMIN (tổ chức), TEACHER, STUDENT. `ADMIN` chỉ giữ cho dữ liệu cũ |
 | `user_roles` | Bảng trung gian nhiều-nhiều giữa user và role. 1 user có thể có nhiều role |
 
 ### Nhóm Học tập
@@ -219,7 +221,9 @@ erDiagram
 | `contents` | Nội dung cụ thể trong module, có 3 loại: VIDEO, DOCUMENT, QUIZ |
 | `videos` | Chi tiết video: URL, độ dài |
 | `documents` | Chi tiết tài liệu: URL file, loại file, kích thước |
-| `quizzes` | Bài kiểm tra: thời gian làm bài, điểm đạt |
+| `quizzes` | Bài kiểm tra / kỳ thi: `timeLimitMin`, `passScore`, `deadline`, `showAnswers`, `maxAttempts` (null = không giới hạn), `shuffleQuestions` |
+| `quiz_attempts` | Mỗi lượt làm bài: `startedAt`, `submittedAt` (null = đang làm), `answers` (JSON), `score` (%), `passed`, `focusLostCount` (số lần rời tab, ≥ 3 = nghi vấn) |
+| `live_quiz_results` | Kết quả quiz phát trong buổi live, do socket server chấm và lưu |
 | `questions` | Câu hỏi trong quiz |
 | `answers` | Đáp án của câu hỏi, đánh dấu đáp án đúng |
 
@@ -238,6 +242,6 @@ erDiagram
 |------|---------|
 | `UserStatus` | PENDING, ACTIVE, INACTIVE |
 | `ClassStatus` | DRAFT, OPEN, CLOSED, ARCHIVED |
-| `EnrollmentStatus` | ENROLLED, IN_PROGRESS, COMPLETED, DROPPED |
+| `EnrollmentStatus` | PENDING, ENROLLED, IN_PROGRESS, COMPLETED, DROPPED |
 | `ContentType` | VIDEO, DOCUMENT, QUIZ |
 | `AttendanceStatus` | PRESENT, ABSENT, LATE |

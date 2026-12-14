@@ -1,5 +1,7 @@
 # API Documentation — eLearning System
 
+> **Lưu ý (12/2026):** bảng **Tổng hợp endpoints** và mục **Luồng nghiệp vụ mới** ở cuối file được cập nhật theo mã nguồn hiện tại và là nguồn chính xác nhất. Các ví dụ chi tiết bên dưới được viết ở giai đoạn đầu: vai trò `ADMIN` nay là `ORG_ADMIN`, và nhiều mục ghi *(planned)* đã được làm (xem bảng cuối).
+
 ## Thông tin chung
 
 - **Base URL:** `http://localhost:4000/api`
@@ -852,43 +854,182 @@ Bước 2: POST /api/content/contents với payload:
 
 ---
 
-## Tổng hợp endpoints
+## Tổng hợp endpoints (cập nhật 12/2026, sinh từ mã nguồn)
 
-| Method | Endpoint | Role | Trạng thái |
-|--------|----------|------|-----------|
-| POST | /auth/register | Public | ✅ Hoàn thành |
-| POST | /auth/login | Public | ✅ Hoàn thành |
-| POST | /auth/logout | Public | 🔜 Planned |
-| POST | /auth/refresh | Public | 🔜 Planned |
-| GET | /users | ADMIN | ✅ Hoàn thành |
-| PATCH | /users/:id/status | ADMIN | ✅ Hoàn thành |
-| PATCH | /users/:id/roles | ADMIN | ✅ Hoàn thành |
-| GET | /learning/programs | All | ✅ Hoàn thành |
-| GET | /learning/programs/:id | All | 🔜 Planned |
-| POST | /learning/programs | ADMIN | ✅ Hoàn thành |
-| GET | /learning/courses | All | ✅ Hoàn thành |
-| GET | /learning/courses/:id | All | 🔜 Planned |
-| POST | /learning/courses | ADMIN | ✅ Hoàn thành |
-| GET | /learning/classes | All | ✅ Hoàn thành |
-| GET | /learning/classes/:id | All | 🔜 Planned |
-| POST | /learning/classes | ADMIN, TEACHER | ✅ Hoàn thành |
-| POST | /learning/enrollments | ADMIN, STUDENT | ✅ Hoàn thành |
-| GET | /content/lectures | All | ✅ Hoàn thành |
-| GET | /content/lectures/:id | All | 🔜 Planned |
-| POST | /content/lectures | ADMIN, TEACHER | ✅ Hoàn thành |
-| POST | /content/modules | ADMIN, TEACHER | ✅ Hoàn thành |
-| POST | /content/contents | ADMIN, TEACHER | ✅ Hoàn thành |
-| POST | /content/quizzes/:id/questions | ADMIN, TEACHER | 🔜 Planned |
-| GET | /live/sessions/:classId | All | ✅ Hoàn thành |
-| POST | /live/sessions | ADMIN, TEACHER | ✅ Hoàn thành |
-| POST | /live/attendance | ADMIN, TEACHER | ✅ Hoàn thành |
-| GET | /live/sessions/:id/attendance | ADMIN, TEACHER | 🔜 Planned |
-| GET | /student/me | STUDENT | ✅ Hoàn thành |
-| GET | /student/progress | STUDENT | ✅ Hoàn thành |
-| POST | /student/quizzes/:id/submit | STUDENT | 🔜 Planned |
-| GET | /student/quizzes/:id/result | STUDENT | 🔜 Planned |
-| GET | /teacher/classes | TEACHER, ADMIN | ✅ Hoàn thành |
-| GET | /teacher/classes/:id/students | TEACHER, ADMIN | ✅ Hoàn thành |
-| POST | /upload/video | ADMIN, TEACHER | ✅ Hoàn thành |
-| POST | /upload/document | ADMIN, TEACHER | ✅ Hoàn thành |
-| POST | /upload/image | All | ✅ Hoàn thành |
+Base `/api`. Mọi endpoint (trừ Public) cần `Authorization: Bearer <accessToken>`; dữ liệu tự động giới hạn trong tổ chức của người gọi (trừ `/platform`).
+Vai trò: `SUPER_ADMIN` (quản trị nền tảng), `ORG_ADMIN` (quản trị tổ chức), `TEACHER`, `STUDENT`.
+Ghi chú "Đã đăng nhập": mọi vai trò; service kiểm tra thêm quyền sở hữu (ví dụ GV chỉ sửa lớp/bài giảng của mình).
+
+| Method | Endpoint | Vai trò |
+|--------|----------|---------|
+| POST | /organization-registrations | Public (rate limit) |
+| POST | /auth/register | Public (rate limit) |
+| GET | /auth/verify-email | Public (rate limit) |
+| POST | /auth/activate | Public (rate limit) |
+| POST | /auth/login | Public (rate limit) |
+| POST | /auth/refresh | Public (rate limit) |
+| POST | /auth/forgot-password | Public (rate limit) |
+| POST | /auth/reset-password | Public (rate limit) |
+| POST | /auth/logout | Đã đăng nhập |
+| POST | /auth/first-password | Đã đăng nhập (rate limit) |
+| POST | /auth/change-password/request | Đã đăng nhập (rate limit) |
+| POST | /auth/change-password/confirm | Đã đăng nhập (rate limit) |
+| PATCH | /auth/profile | Đã đăng nhập |
+| GET | /users | ORG_ADMIN |
+| POST | /users | ORG_ADMIN |
+| GET | /users/import-template | ORG_ADMIN |
+| POST | /users/import | ORG_ADMIN |
+| GET | /users/import-jobs | ORG_ADMIN |
+| GET | /users/import-jobs/:id | ORG_ADMIN |
+| GET | /users/import-jobs/:id/credentials | ORG_ADMIN |
+| DELETE | /users/import-jobs/:id/credentials | ORG_ADMIN |
+| POST | /users/import-jobs/:id/rollback | ORG_ADMIN |
+| PATCH | /users/:id/status | ORG_ADMIN |
+| PATCH | /users/:id/roles | ORG_ADMIN |
+| GET | /learning/programs | Đã đăng nhập |
+| POST | /learning/programs | ORG_ADMIN |
+| GET | /learning/programs/:id | Đã đăng nhập |
+| PATCH | /learning/programs/:id | ORG_ADMIN |
+| DELETE | /learning/programs/:id | ORG_ADMIN |
+| GET | /learning/courses | Đã đăng nhập |
+| POST | /learning/courses | ORG_ADMIN |
+| GET | /learning/courses/:id | Đã đăng nhập |
+| GET | /learning/courses/:id/teachers | ORG_ADMIN |
+| PATCH | /learning/courses/:id | ORG_ADMIN |
+| DELETE | /learning/courses/:id | ORG_ADMIN |
+| GET | /learning/classes | Đã đăng nhập |
+| POST | /learning/classes | ORG_ADMIN, TEACHER |
+| GET | /learning/classes/:id | Đã đăng nhập |
+| PATCH | /learning/classes/:id | ORG_ADMIN, TEACHER |
+| DELETE | /learning/classes/:id | ORG_ADMIN |
+| POST | /learning/enrollments | ORG_ADMIN, STUDENT |
+| GET | /content/lectures | Đã đăng nhập |
+| POST | /content/lectures | ORG_ADMIN, TEACHER |
+| GET | /content/lectures/:id | Đã đăng nhập |
+| PATCH | /content/lectures/:id | ORG_ADMIN, TEACHER |
+| DELETE | /content/lectures/:id | ORG_ADMIN, TEACHER |
+| POST | /content/modules | ORG_ADMIN, TEACHER |
+| GET | /content/modules/:id | Đã đăng nhập |
+| PATCH | /content/modules/:id | ORG_ADMIN, TEACHER |
+| DELETE | /content/modules/:id | ORG_ADMIN, TEACHER |
+| POST | /content/contents | ORG_ADMIN, TEACHER |
+| GET | /content/contents/:id | Đã đăng nhập |
+| PATCH | /content/contents/:id | ORG_ADMIN, TEACHER |
+| DELETE | /content/contents/:id | ORG_ADMIN, TEACHER |
+| GET | /live/sessions/:classId | Đã đăng nhập |
+| POST | /live/sessions | ORG_ADMIN, TEACHER |
+| POST | /live/sessions/:sessionId/join | Đã đăng nhập |
+| GET | /live/sessions/:sessionId/participants | Đã đăng nhập |
+| POST | /live/attendance | ORG_ADMIN, TEACHER |
+| GET | /student/me | STUDENT |
+| GET | /student/progress | STUDENT |
+| GET | /student/enrollments | STUDENT |
+| POST | /student/join | STUDENT |
+| PATCH | /student/progress | STUDENT |
+| GET | /student/classes/:classId/overview | STUDENT |
+| GET | /student/classes/:classId/contents | STUDENT |
+| GET | /student/classes/:classId/contents/:contentId/document-preview | STUDENT |
+| POST | /student/classes/:classId/contents/:contentId/progress | STUDENT |
+| GET | /student/classes/:classId/quizzes | STUDENT |
+| GET | /student/classes/:classId/live-quiz-results | STUDENT |
+| GET | /student/quiz-attempts/:attemptId | STUDENT |
+| POST | /student/classes/:classId/quizzes/:quizId/attempts | STUDENT |
+| PUT | /student/quiz-attempts/:attemptId/draft | STUDENT |
+| POST | /student/quiz-attempts/:attemptId/submit | STUDENT |
+| GET | /student/classes/:classId/assignments | STUDENT |
+| POST | /student/classes/:classId/assignments/:assignmentId/submissions | STUDENT |
+| GET | /student/classes/:classId/grades | STUDENT |
+| GET | /student/classes/:classId/members | STUDENT |
+| GET | /student/classes/:classId/announcements | STUDENT |
+| POST | /student/classes/:classId/announcements/:announcementId/read | STUDENT |
+| GET | /student/classes/:classId/resources | STUDENT |
+| GET | /teacher/reports/overview | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes/:classId/report | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes/:classId/report.xlsx | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes/:classId/assignments | TEACHER, ORG_ADMIN |
+| POST | /teacher/classes/:classId/assignments | TEACHER, ORG_ADMIN |
+| PATCH | /teacher/classes/:classId/assignments/:assignmentId | TEACHER, ORG_ADMIN |
+| DELETE | /teacher/classes/:classId/assignments/:assignmentId | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes/:classId/assignments/:assignmentId/submissions | TEACHER, ORG_ADMIN |
+| PATCH | /teacher/classes/:classId/submissions/:submissionId | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes/:classId/announcements | TEACHER, ORG_ADMIN |
+| POST | /teacher/classes/:classId/announcements | TEACHER, ORG_ADMIN |
+| DELETE | /teacher/classes/:classId/announcements/:announcementId | TEACHER, ORG_ADMIN |
+| PATCH | /teacher/classes/:classId/quizzes/:quizId/settings | TEACHER, ORG_ADMIN |
+| GET | /teacher/profile | TEACHER, ORG_ADMIN |
+| GET | /teacher/my-courses | TEACHER, ORG_ADMIN |
+| PUT | /teacher/my-courses | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes/:classId/students | TEACHER, ORG_ADMIN |
+| GET | /teacher/classes/:classId/requests | TEACHER, ORG_ADMIN |
+| POST | /teacher/classes/:classId/requests | TEACHER, ORG_ADMIN |
+| POST | /upload/video | ORG_ADMIN, TEACHER |
+| POST | /upload/document | ORG_ADMIN, TEACHER |
+| POST | /upload/image | Đã đăng nhập |
+| POST | /upload/file | Đã đăng nhập |
+| GET | /quizzes | ORG_ADMIN, TEACHER |
+| GET | /quizzes/:id | ORG_ADMIN, TEACHER |
+| GET | /quizzes/:id/attempts | ORG_ADMIN, TEACHER |
+| PUT | /quizzes/:id/questions | ORG_ADMIN, TEACHER |
+| PATCH | /quizzes/:id | ORG_ADMIN, TEACHER |
+| POST | /quizzes/questions | ORG_ADMIN, TEACHER |
+| PATCH | /quizzes/questions/:id | ORG_ADMIN, TEACHER |
+| DELETE | /quizzes/questions/:id | ORG_ADMIN, TEACHER |
+| POST | /quizzes/answers | ORG_ADMIN, TEACHER |
+| PATCH | /quizzes/answers/:id | ORG_ADMIN, TEACHER |
+| DELETE | /quizzes/answers/:id | ORG_ADMIN, TEACHER |
+| GET | /messages/conversations | Đã đăng nhập |
+| POST | /messages/conversations | Đã đăng nhập |
+| GET | /messages/conversations/:id/messages | Đã đăng nhập |
+| POST | /messages/conversations/:id/messages | Đã đăng nhập |
+| POST | /messages/conversations/:id/read | Đã đăng nhập |
+| GET | /messages/unread-count | Đã đăng nhập |
+| GET | /messages/contacts | Đã đăng nhập |
+| GET | /platform/organization-registrations | SUPER_ADMIN |
+| GET | /platform/organization-registrations/:id | SUPER_ADMIN |
+| POST | /platform/organization-registrations/:id/approve | SUPER_ADMIN |
+| POST | /platform/organization-registrations/:id/reject | SUPER_ADMIN |
+| GET | /platform/organizations | SUPER_ADMIN |
+| GET | /platform/organizations/:id | SUPER_ADMIN |
+| PATCH | /platform/organizations/:id/suspend | SUPER_ADMIN |
+| PATCH | /platform/organizations/:id/activate | SUPER_ADMIN |
+| GET | /platform/stats | SUPER_ADMIN |
+
+Body của các endpoint ghi (learning, content, quizzes, live) được kiểm tra bằng Zod; **trường lạ bị loại bỏ** (không thể tự gửi `organizationId`, `ownerId`, `quizId`…). Lỗi kiểm tra trả `400 { "message": "<field>: <lỗi>" }`. Vượt giới hạn tần suất trả `429` kèm header `Retry-After`.
+
+---
+
+## Luồng nghiệp vụ mới
+
+### Quên mật khẩu
+1. `POST /auth/forgot-password` `{ email }` — luôn trả cùng một thông báo (không lộ email nào tồn tại). Gửi OTP 6 số, hiệu lực 10 phút.
+2. `POST /auth/reset-password` `{ email, otp, newPassword }` — sai OTP một lần là mã bị huỷ; thành công thì đăng xuất mọi thiết bị.
+
+### Kỳ thi / quiz trong bài giảng (server chấm)
+- GV soạn: `GET /quizzes/:id` (có đáp án, chỉ chủ bài giảng / ORG_ADMIN) → `PATCH /quizzes/:id` (cài đặt: `title, timeLimitMin, passScore, deadline, maxAttempts, shuffleQuestions, showAnswers`) → `PUT /quizzes/:id/questions` `{ questions: [{ id?, content, score, answers: [{ id?, content, isCorrect }] }] }` (lưu cả bộ, giữ id câu cũ).
+- SV làm bài:
+  1. `POST /student/classes/:classId/quizzes/:quizId/attempts` → `{ attemptId, expiresAt, quiz, questions }` — câu hỏi **không** có `isCorrect`, có thể đã xáo; nếu còn lượt làm dở thì trả lại lượt đó (`resumed: true`).
+  2. `PUT /student/quiz-attempts/:attemptId/draft` `{ answers: [{ questionId, answerId }], focusLostCount }` — lưu nháp.
+  3. `POST /student/quiz-attempts/:attemptId/submit` (cùng body) → `{ scorePercent, passed, earnedScore, totalScore }`. Nộp sau `expiresAt` + 30 giây bị từ chối và bài được chốt với nháp đã lưu.
+- Thống kê: `GET /quizzes` (danh sách + tỉ lệ đạt, điểm TB, số lượt nghi vấn), `GET /quizzes/:id/attempts` (từng lượt, thời gian làm, số lần rời tab; ≥ 3 lần = nghi vấn).
+- Endpoint cũ `POST /student/quiz-submit` và `POST /student/live-quiz-results` **đã bị gỡ** (cho phép gửi điểm tuỳ ý).
+
+### Báo cáo & KPI
+- `GET /teacher/classes/:classId/report` — từng SV: `progress, avgQuizScore, avgLiveQuiz, avgAssignment, attendance, lastActiveAt, riskLevel (LOW|MEDIUM|HIGH), riskReasons`.
+- `GET /teacher/classes/:classId/report.xlsx` — file Excel 3 sheet: Bảng điểm, Điểm danh, Tổng quan.
+- `GET /teacher/reports/overview` — tóm tắt mọi lớp (GV: lớp của mình; ORG_ADMIN: cả tổ chức).
+- Mức nguy cơ: đếm dấu hiệu (tiến độ < 40%, quiz < 50%, tham gia live < 60%, không hoạt động > 14 ngày); 1 dấu hiệu = MEDIUM, ≥ 2 = HIGH.
+
+### Socket.IO (cùng host, `auth: { token }`)
+| Sự kiện | Chiều | Mô tả |
+|---|---|---|
+| `join-room` `{ sessionId }` | client → server | Vào phòng live (server kiểm tra ghi danh / giảng viên) |
+| `quiz:launch` `{ quiz }` | GV → server | Chỉ TEACHER/ORG_ADMIN trong phòng. Server giữ đáp án |
+| `quiz:launched` | server → SV | Quiz **không** có `isCorrect` |
+| `quiz:submit` `{ selections: [index…] }` | SV → server | Server chấm, mỗi SV nộp 1 lần, đúng thời gian |
+| `quiz:graded` | server → SV | Điểm của chính SV |
+| `quiz:result` | server → GV | Kết quả từng SV (chỉ gửi cho GV/admin) |
+| `quiz:end` / `quiz:ended` | GV → server → phòng | Kết thúc quiz |
+| `quiz:error` | server → client | Lỗi (không có quyền, hết giờ, quiz không hợp lệ) |
+| `notification` | server → user | Thông báo realtime: `{ type, title, body, link }`, type là ASSIGNMENT, ANNOUNCEMENT, GRADED hoặc LIVE |
+| `message:new`, `message:seen` | server → user | Chat |
