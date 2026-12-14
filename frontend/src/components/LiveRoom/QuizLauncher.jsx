@@ -1,13 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, Trash2, Send, X, ClipboardList } from 'lucide-react';
+import { listQuizzes, getQuiz } from '../../api/quiz.api';
 
-// Giảng viên dùng: tạo quiz nhanh và phát cho học sinh trong phòng
+// Giảng viên dùng: tạo quiz nhanh (hoặc nạp từ bài kiểm tra có sẵn) và phát cho học sinh trong phòng
 export default function QuizLauncher({ onLaunch, onClose }) {
   const [title, setTitle] = useState('');
   const [timeLimitSec, setTimeLimitSec] = useState(30);
   const [questions, setQuestions] = useState([
     { content: '', answers: [{ content: '', isCorrect: false }, { content: '', isCorrect: false }] },
   ]);
+  const [library, setLibrary] = useState([]);
+  const [loadingQuiz, setLoadingQuiz] = useState(false);
+
+  useEffect(() => {
+    listQuizzes()
+      .then((r) => setLibrary(r.data.filter((q) => q.questionCount > 0)))
+      .catch(() => setLibrary([]));
+  }, []);
+
+  // Nạp câu hỏi từ bài kiểm tra trong bài giảng (giảng viên vẫn sửa được trước khi phát)
+  const loadFromLibrary = async (quizId) => {
+    if (!quizId) return;
+    setLoadingQuiz(true);
+    try {
+      const { data } = await getQuiz(quizId);
+      setTitle(data.title);
+      setQuestions(data.questions.map((q) => ({
+        content: q.content,
+        answers: q.answers.map((a) => ({ content: a.content, isCorrect: a.isCorrect })),
+      })));
+    } finally {
+      setLoadingQuiz(false);
+    }
+  };
 
   const addQuestion = () => setQuestions([...questions, {
     content: '', answers: [{ content: '', isCorrect: false }, { content: '', isCorrect: false }],
@@ -58,6 +83,24 @@ export default function QuizLauncher({ onLaunch, onClose }) {
         </div>
 
         <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1">
+          {library.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1.5">Dùng bài kiểm tra có sẵn (tuỳ chọn)</label>
+              <select
+                className="glass-input"
+                defaultValue=""
+                disabled={loadingQuiz}
+                onChange={(e) => loadFromLibrary(e.target.value)}
+              >
+                <option value="">— Soạn câu hỏi mới —</option>
+                {library.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.class ? `[${q.class.code}] ` : ''}{q.title} · {q.questionCount} câu
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="flex gap-3">
             <div className="flex-1">
               <label className="block text-xs font-medium text-slate-300 mb-1.5">Tiêu đề quiz</label>
