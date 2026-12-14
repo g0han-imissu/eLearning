@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   Pencil, Trash2, FileVideo, FileText, ClipboardList, Upload,
-  Library, School, FolderPlus, Download,
+  Library, School, FolderPlus, Download, ListChecks,
 } from 'lucide-react';
 import {
   getLectures, createLecture,
@@ -14,6 +14,7 @@ import Modal from '../../components/ui/Modal';
 import Confirm from '../../components/ui/Confirm';
 import PageHeader from '../../components/ui/PageHeader';
 import { Button, Input } from '../../components/ui/FormField';
+import QuizEditorModal from '../../components/quiz/QuizEditorModal';
 
 const typeIcon = { VIDEO: FileVideo, DOCUMENT: FileText, QUIZ: ClipboardList };
 const typeBg = { VIDEO: 'bg-blue-500/15 text-blue-300', DOCUMENT: 'bg-orange-500/15 text-orange-300', QUIZ: 'bg-violet-500/15 text-violet-300' };
@@ -84,6 +85,7 @@ export default function TeacherLecturesPage() {
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [quizEditor, setQuizEditor] = useState(null);
   const [form, setForm] = useState({});
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -267,6 +269,9 @@ export default function TeacherLecturesPage() {
                             {fileUrl && (
                               <a href={fileUrl} target="_blank" rel="noreferrer" className="p-2 text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg transition-colors" title="Xem / tải"><Download size={15} /></a>
                             )}
+                            {c.type === 'QUIZ' && c.quiz?.id && (
+                              <button onClick={() => setQuizEditor(c.quiz.id)} className="p-2 text-slate-400 hover:text-violet-300 hover:bg-violet-500/10 rounded-lg transition-colors" title="Soạn câu hỏi & cài đặt kỳ thi"><ListChecks size={15} /></button>
+                            )}
                             <button onClick={() => openEditContent(c, mod.id)} className="p-2 text-slate-400 hover:text-indigo-300 hover:bg-indigo-500/10 rounded-lg transition-colors" title="Sửa / thay thế"><Pencil size={15} /></button>
                             <button onClick={() => setConfirm({ type: 'content', item: c })} className="p-2 text-slate-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors" title="Xoá"><Trash2 size={15} /></button>
                           </div>
@@ -342,6 +347,7 @@ export default function TeacherLecturesPage() {
       )}
 
       {/* Confirm xoá */}
+      {quizEditor && <QuizEditorModal quizId={quizEditor} onClose={() => setQuizEditor(null)} />}
       {confirm && (
         <Confirm
           message={confirm.type === 'module' ? `Xoá chương "${confirm.item.title}" và toàn bộ tài liệu bên trong?` : `Xoá "${confirm.item.title}"?`}

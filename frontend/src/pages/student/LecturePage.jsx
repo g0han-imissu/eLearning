@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { ChevronRight, Play, FileText, ClipboardList, ExternalLink, Download } from 'lucide-react';
-import { getClassContents, saveContentProgress, submitQuiz } from '../../api/student.api';
+import { getClassContents, saveContentProgress } from '../../api/student.api';
+import QuizRunner from '../../components/quiz/QuizRunner';
 import { getContent } from '../../api/content.api';
 
 const DocumentPreview = lazy(() => import('../../components/student/DocumentPreview'));
@@ -110,74 +111,18 @@ function DocumentViewer({ content, classId, onViewed, initialSeconds = 0 }) {
   );
 }
 
+// Quiz trong bài giảng: server phát câu hỏi (không kèm đáp án), tính giờ và chấm điểm
 function QuizTaker({ content, classId, onCompleted }) {
-  const quiz = content.quiz;
-  const [selected, setSelected] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [result, setResult] = useState(null);
-
-  if (!quiz) return <p className="text-slate-500 text-sm p-6">Quiz chưa có câu hỏi.</p>;
-
-  const handleSubmit = async () => {
-    const answers = quiz.questions.map((q, qi) => ({
-      questionId: q.id,
-      answerId: q.answers[selected[qi]]?.id,
-    })).filter(a => a.answerId);
-
-    try {
-      const res = await submitQuiz({ quizId: quiz.id, classId, answers });
-      setResult(res.data);
-      onCompleted?.();
-    } catch {
-      let correct = 0;
-      quiz.questions.forEach((q, qi) => {
-        if (selected[qi] !== undefined && q.answers[selected[qi]]?.isCorrect) correct++;
-      });
-      const scorePercent = Math.round(correct / quiz.questions.length * 100);
-      setResult({ scorePercent, passed: scorePercent >= 50 });
-    }
-    setSubmitted(true);
-  };
-
-  if (submitted && result) return (
-    <div className="glass p-8 text-center">
-      <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 ${result.passed ? 'bg-emerald-500/15' : 'bg-red-500/15'}`}>
-        <span className={`text-2xl font-bold ${result.passed ? 'text-emerald-300' : 'text-red-300'}`}>{result.scorePercent}%</span>
-      </div>
-      <p className={`font-bold text-lg ${result.passed ? 'text-emerald-300' : 'text-red-300'}`}>{result.passed ? 'Đạt!' : 'Chưa đạt'}</p>
-      {result.earnedScore !== undefined && (
-        <p className="text-sm text-slate-400 mt-1">{result.earnedScore}/{result.totalScore} điểm</p>
-      )}
-      <button onClick={() => { setSubmitted(false); setSelected({}); setResult(null); }}
-        className="mt-4 text-sm text-indigo-300 hover:underline">Làm lại</button>
-    </div>
-  );
-
+  const quizId = content.quiz?.id;
+  if (!quizId) return <p className="text-slate-500 text-sm p-6">Bài kiểm tra chưa được cấu hình.</p>;
   return (
-    <div className="glass p-6 space-y-7">
-      <h3 className="font-bold text-white">{quiz.title}</h3>
-      {quiz.timeLimitMin && <p className="text-xs text-slate-500">Thời gian: {quiz.timeLimitMin} phút</p>}
-      {quiz.questions?.map((q, qi) => (
-        <div key={q.id}>
-          <p className="text-sm font-medium text-slate-100 mb-2.5">
-            <span className="text-indigo-300 mr-1">Q{qi + 1}.</span>{q.content}
-          </p>
-          <div className="space-y-2">
-            {q.answers?.map((a, ai) => (
-              <button key={a.id} onClick={() => setSelected({ ...selected, [qi]: ai })}
-                className={`w-full text-left px-4 py-2.5 rounded-lg text-sm border-2 transition-all ${selected[qi] === ai ? 'border-indigo-500 bg-indigo-500/10 text-indigo-200 font-medium' : 'border-white/10 hover:border-white/15'}`}>
-                <span className="font-medium mr-2 text-slate-500">{String.fromCharCode(65 + ai)}.</span>{a.content}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-      <button onClick={handleSubmit}
-        disabled={Object.keys(selected).length < (quiz.questions?.length || 0)}
-        className="w-full bg-gradient-to-r from-indigo-500 to-violet-600 hover:brightness-110 disabled:opacity-50 text-white font-medium rounded-xl py-3 text-sm transition-colors">
-        Nộp bài
-      </button>
-    </div>
+    <QuizRunner
+      key={quizId}
+      classId={classId}
+      quizId={quizId}
+      intro={{ title: content.quiz.title || content.title, timeLimitMin: content.quiz.timeLimitMin }}
+      onFinished={(r) => { if (r) onCompleted?.(); }}
+    />
   );
 }
 

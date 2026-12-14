@@ -12,6 +12,7 @@ import { uploadFile } from '../../api/upload.api';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import StatCard from '../../components/ui/StatCard';
+import QuizRunner from '../../components/quiz/QuizRunner';
 import { Button, Input, Textarea } from '../../components/ui/FormField';
 
 const TABS = [
@@ -357,11 +358,15 @@ function QuizzesTab({ classId }) {
   const [liveResults, setLiveResults] = useState(null);
   const [resultModal, setResultModal] = useState(null);
   const [liveModal, setLiveModal] = useState(null);
+  const [taking, setTaking] = useState(null);
 
+  const loadQuizzes = useCallback(() => studentApi.getClassQuizzes(classId).then((r) => setItems(r.data)), [classId]);
   useEffect(() => {
-    studentApi.getClassQuizzes(classId).then((r) => setItems(r.data));
+    loadQuizzes();
     studentApi.getLiveQuizResults(classId).then((r) => setLiveResults(r.data));
-  }, [classId]);
+  }, [classId, loadQuizzes]);
+
+  const canTake = (q) => q.questionCount > 0 && !q.expired && (q.attemptsLeft === null || q.attemptsLeft > 0);
 
   const viewResult = async (attemptId) => {
     const r = await studentApi.getQuizAttempt(attemptId);
@@ -372,7 +377,7 @@ function QuizzesTab({ classId }) {
   if (items.length === 0 && liveResults.length === 0) {
     return (
       <p className="text-center py-10 text-slate-500">
-        Chưa có quiz nào. Quiz sẽ được giảng viên phát trong buổi học trực tuyến — bạn làm ngay trong phòng live, kết quả lưu lại tại đây.
+        Chưa có quiz nào. Bài kiểm tra trong bài giảng sẽ hiện ở đây; quiz trong buổi live bạn làm ngay trong phòng học, kết quả cũng được lưu lại tại đây.
       </p>
     );
   }
@@ -440,6 +445,11 @@ function QuizzesTab({ classId }) {
                     <td className="px-5 py-3">
                       <p className="font-medium text-white">{q.title}</p>
                       <p className="text-xs text-slate-500">{q.lecture} › {q.module}</p>
+                      <p className="text-xs text-slate-500">
+                        {q.timeLimitMin ? `${q.timeLimitMin} phút` : 'Không giới hạn giờ'}
+                        {q.deadline && ` · Hạn ${fmtDate(q.deadline)}`}
+                        {q.maxAttempts && ` · Còn ${q.attemptsLeft}/${q.maxAttempts} lượt`}
+                      </p>
                     </td>
                     <td className="px-5 py-3 text-slate-300">{q.questionCount}</td>
                     <td className="px-5 py-3">
@@ -447,10 +457,14 @@ function QuizzesTab({ classId }) {
                         <Badge variant={q.passed ? 'green' : 'red'}>{Number(q.bestScore).toFixed(0)}% {q.passed ? '· Đạt' : ''}</Badge>
                       ) : <span className="text-xs text-slate-500">Chưa làm</span>}
                     </td>
-                    <td className="px-5 py-3 text-right">
+                    <td className="px-5 py-3 text-right space-x-2 whitespace-nowrap">
                       {q.bestAttemptId && (
                         <Button size="sm" variant="outline" onClick={() => viewResult(q.bestAttemptId)}>Xem lại</Button>
                       )}
+                      {canTake(q) && (
+                        <Button size="sm" onClick={() => setTaking(q)}>{q.attemptCount ? 'Làm lại' : 'Làm bài'}</Button>
+                      )}
+                      {q.expired && <span className="text-xs text-slate-500">Đã hết hạn</span>}
                     </td>
                   </tr>
                 ))}
@@ -458,6 +472,18 @@ function QuizzesTab({ classId }) {
             </table>
           </div>
         </div>
+      )}
+
+      {/* Làm bài quiz / kỳ thi */}
+      {taking && (
+        <Modal title={`Làm bài — ${taking.title}`} onClose={() => { setTaking(null); loadQuizzes(); }} size="lg">
+          <QuizRunner
+            classId={classId}
+            quizId={taking.quizId}
+            intro={{ title: taking.title, timeLimitMin: taking.timeLimitMin }}
+            onFinished={() => loadQuizzes()}
+          />
+        </Modal>
       )}
 
       {/* Modal xem lại quiz live */}

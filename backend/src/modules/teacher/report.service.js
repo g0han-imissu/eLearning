@@ -19,7 +19,7 @@ const loadClassData = async (classId) => {
       include: { submissions: { select: { studentId: true, score: true, status: true, submittedAt: true } } },
     }),
     prisma.quizAttempt.findMany({
-      where: { classId },
+      where: { classId, submittedAt: { not: null } },
       select: { quizId: true, studentId: true, score: true, startedAt: true, submittedAt: true },
     }),
     prisma.liveQuizResult.findMany({

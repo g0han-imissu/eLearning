@@ -1,6 +1,9 @@
 import api from './axios';
 
+export const listQuizzes = () => api.get('/quizzes');
 export const getQuiz = (id) => api.get(`/quizzes/${id}`);
+export const getQuizAttempts = (id) => api.get(`/quizzes/${id}/attempts`);
+export const replaceQuizQuestions = (id, questions) => api.put(`/quizzes/${id}/questions`, { questions });
 export const updateQuiz = (id, data) => api.patch(`/quizzes/${id}`, data);
 
 // quizId phải nằm trong body, không phải URL

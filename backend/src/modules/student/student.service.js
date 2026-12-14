@@ -37,54 +37,6 @@ export const myProgress = async (userId) => {
   };
 };
 
-export const submitQuiz = async ({ body, userId }) => {
-  const { quizId, classId, answers } = body;
-
-  const quiz = await repo.findQuizWithAnswers(quizId);
-  if (!quiz) throw new ApiError(404, "Quiz not found");
-  if (quiz.deadline && new Date(quiz.deadline) < new Date()) {
-    throw new ApiError(400, "Quiz đã quá hạn làm bài");
-  }
-
-  const enrollment = await repo.findEnrollment(classId, userId);
-  if (!enrollment) throw new ApiError(403, "You are not enrolled in this class");
-
-  let earnedScore = 0;
-  let totalScore = 0;
-
-  for (const question of quiz.questions) {
-    totalScore += Number(question.score);
-    const studentAnswer = answers.find((a) => a.questionId === question.id);
-    if (!studentAnswer) continue;
-    const correct = question.answers.find((a) => a.id === studentAnswer.answerId && a.isCorrect);
-    if (correct) earnedScore += Number(question.score);
-  }
-
-  const scorePercent = totalScore > 0 ? (earnedScore / totalScore) * 100 : 0;
-  const passed = scorePercent >= Number(quiz.passScore);
-
-  // Lưu lịch sử lần làm để xem lại kết quả / đáp án
-  const attempt = await repo.createQuizAttempt({
-    quizId, studentId: userId, classId,
-    answers: answers ?? [],
-    score: Math.round(scorePercent * 100) / 100,
-    passed,
-    submittedAt: new Date(),
-  });
-
-  await repo.updateEnrollmentProgress(classId, userId, {
-    avgScore: scorePercent,
-    status: passed ? "IN_PROGRESS" : enrollment.status,
-  });
-
-  return {
-    quizId, earnedScore, totalScore,
-    scorePercent: Math.round(scorePercent * 100) / 100,
-    passed, passScore: quiz.passScore,
-    attemptId: attempt.id,
-  };
-};
-
 export const updateProgress = async ({ body, userId }) => {
   const { classId, progress } = body;
   const enrollment = await repo.findEnrollment(classId, userId);

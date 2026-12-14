@@ -78,6 +78,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <TeacherClasses /> },
       { path: 'lectures', element: <TeacherLectures /> },
+      { path: 'exams', element: <AdminExams /> },
       { path: 'my-courses', element: <TeacherCoursePreferences /> },
       { path: 'live/:sessionId', element: <TeacherLive /> },
       { path: 'messages', element: <MessagesPage /> },

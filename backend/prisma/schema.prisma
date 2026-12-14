@@ -221,6 +221,7 @@ model QuizAttempt {
   passed      Boolean
   startedAt   DateTime  @default(now())
   submittedAt DateTime?
+  focusLostCount Int    @default(0) // số lần rời tab/cửa sổ khi đang làm bài (tín hiệu gian lận)
   quiz        Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
   student     User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
@@ -571,6 +572,8 @@ model Quiz {
   passScore    Decimal    @default(50) @db.Decimal(5, 2)
   deadline     DateTime?
   showAnswers  Boolean    @default(false)
+  maxAttempts      Int?    // null = không giới hạn số lần làm
+  shuffleQuestions Boolean @default(false)
   content      Content    @relation(fields: [contentId], references: [id], onDelete: Cascade)
   questions    Question[]
   attempts     QuizAttempt[]

@@ -9,12 +9,6 @@ export const findMe = (userId) =>
 export const findEnrollmentsByStudent = (studentId) =>
   prisma.enrollment.findMany({ where: { studentId }, include: { class: true } });
 
-export const findQuizWithAnswers = (quizId) =>
-  prisma.quiz.findUnique({
-    where: { id: quizId },
-    include: { questions: { include: { answers: true } } },
-  });
-
 export const findEnrollment = (classId, studentId) =>
   prisma.enrollment.findUnique({ where: { classId_studentId: { classId, studentId } } });
 
@@ -31,8 +25,6 @@ export const requestJoinClass = (classId, studentId) =>
     update: {},
     create: { classId, studentId, status: 'PENDING' },
   });
-
-export const createQuizAttempt = (data) => prisma.quizAttempt.create({ data });
 
 export const findMyEnrollments = (studentId) =>
   prisma.enrollment.findMany({

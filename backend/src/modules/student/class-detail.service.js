@@ -56,7 +56,7 @@ export const getOverview = async ({ classId, studentId }) => {
         where: { ...publishedContentWhere(classId), type: "QUIZ" },
         select: { quiz: { select: { id: true } } },
       }),
-      prisma.quizAttempt.findMany({ where: { classId, studentId }, select: { quizId: true } }),
+      prisma.quizAttempt.findMany({ where: { classId, studentId, submittedAt: { not: null } }, select: { quizId: true } }),
       prisma.contentProgress.findFirst({
         where: { studentId, completed: false, content: publishedContentWhere(classId) },
         orderBy: { updatedAt: "desc" },
@@ -238,7 +238,7 @@ export const getQuizzes = async ({ classId, studentId }) => {
   const quizIds = contents.map((c) => c.quiz?.id).filter(Boolean);
   const attempts = quizIds.length
     ? await prisma.quizAttempt.findMany({
-        where: { studentId, quizId: { in: quizIds } },
+        where: { studentId, quizId: { in: quizIds }, submittedAt: { not: null } },
         orderBy: { startedAt: "desc" },
       })
     : [];
@@ -257,6 +257,8 @@ export const getQuizzes = async ({ classId, studentId }) => {
       passScore: c.quiz.passScore,
       deadline: c.quiz.deadline,
       showAnswers: c.quiz.showAnswers,
+      maxAttempts: c.quiz.maxAttempts,
+      attemptsLeft: c.quiz.maxAttempts ? Math.max(0, c.quiz.maxAttempts - my.length) : null,
       attemptCount: my.length,
       bestScore: best ? best.score : null,
       bestAttemptId: best ? best.id : null,
@@ -267,8 +269,9 @@ export const getQuizzes = async ({ classId, studentId }) => {
 };
 
 export const getQuizAttempt = async ({ attemptId, studentId }) => {
+  // Chỉ xem lại bài ĐÃ nộp — tránh lộ đáp án khi đang làm dở
   const attempt = await prisma.quizAttempt.findFirst({
-    where: { id: attemptId, studentId },
+    where: { id: attemptId, studentId, submittedAt: { not: null } },
     include: {
       quiz: {
         include: {

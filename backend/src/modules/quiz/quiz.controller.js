@@ -1,7 +1,18 @@
 import * as quizService from "./quiz.service.js";
 
 export const getQuiz = async (req, res, next) => {
-  try { res.json(await quizService.getQuiz(req.params.id)); } catch (e) { next(e); }
+  try { res.json(await quizService.getQuiz(req.params.id, req.user)); } catch (e) { next(e); }
+};
+export const listQuizzes = async (req, res, next) => {
+  try { res.json(await quizService.listQuizzes(req.user)); } catch (e) { next(e); }
+};
+export const listAttempts = async (req, res, next) => {
+  try { res.json(await quizService.listAttempts(req.params.id, req.user)); } catch (e) { next(e); }
+};
+export const replaceQuestions = async (req, res, next) => {
+  try {
+    res.json(await quizService.replaceQuestions({ id: req.params.id, questions: req.body.questions, user: req.user }));
+  } catch (e) { next(e); }
 };
 export const updateQuiz = async (req, res, next) => {
   try { res.json(await quizService.updateQuiz({ id: req.params.id, body: req.body, user: req.user })); } catch (e) { next(e); }
