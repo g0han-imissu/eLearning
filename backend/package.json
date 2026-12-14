@@ -13,7 +13,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "seed": "node prisma/seed.js",
-    "test": "echo \"No tests yet\""
+    "test": "node --test --experimental-test-module-mocks \"test/**/*.test.js\""
   },
   "keywords": [],
   "author": "",
