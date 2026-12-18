@@ -1,37 +1,70 @@
 @import "tailwindcss";
 
-/* Tăng kích thước gốc → chữ to hơn và khoảng cách (rem-based) rộng hơn toàn app */
+/* Tăng kích thước gốc → chữ to rõ, khoảng cách thoáng trên màn hình hiện đại */
 html {
-  font-size: 17.5px;
+  font-size: 17px;
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   line-height: 1.6;
   color: #e2e8f0;
-  background-color: #070b18;
+  background-color: #060914;
   background-image:
-    radial-gradient(55rem 55rem at 110% -10%, rgba(99, 102, 241, 0.20), transparent 60%),
-    radial-gradient(45rem 45rem at -10% 5%, rgba(168, 85, 247, 0.16), transparent 55%),
-    radial-gradient(40rem 40rem at 50% 120%, rgba(56, 189, 248, 0.10), transparent 60%);
+    radial-gradient(60rem 48rem at 105% -12%, rgba(99, 102, 241, 0.24), transparent 58%),
+    radial-gradient(50rem 44rem at -10% 8%, rgba(168, 85, 247, 0.18), transparent 55%),
+    radial-gradient(46rem 40rem at 50% 115%, rgba(14, 165, 233, 0.14), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.06) 1px, transparent 0);
+  background-size: auto, auto, auto, 28px 28px;
   background-attachment: fixed;
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.35);
+  color: #ffffff;
 }
 
 #root {
   min-height: 100vh;
 }
 
-/* Glass design system (dark) */
+/* Glass design system (elevated dark glassmorphism) */
 @layer components {
   .glass {
-    @apply bg-white/[0.06] backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl shadow-black/30;
+    @apply bg-white/[0.055] backdrop-blur-xl border border-white/[0.11] rounded-2xl shadow-xl shadow-black/35;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      0 20px 45px -18px rgba(0, 0, 0, 0.55);
   }
   .glass-soft {
-    @apply bg-white/[0.04] backdrop-blur-md border border-white/10 rounded-2xl;
+    @apply bg-white/[0.035] backdrop-blur-md border border-white/[0.08] rounded-2xl;
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  }
+  .glass-interactive {
+    @apply bg-white/[0.055] backdrop-blur-xl border border-white/[0.11] rounded-2xl transition-all duration-200;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      0 18px 40px -20px rgba(0, 0, 0, 0.55);
+  }
+  .glass-interactive:hover {
+    @apply bg-white/[0.08] border-indigo-400/30 -translate-y-0.5;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+      0 24px 50px -18px rgba(79, 70, 229, 0.28);
   }
   .glass-input {
-    @apply w-full bg-white/[0.04] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-transparent;
+    @apply w-full bg-white/[0.05] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition-all duration-150 hover:border-white/20 focus:outline-none focus:bg-white/[0.08] focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-400/50;
+  }
+  .text-gradient {
+    @apply bg-gradient-to-r from-indigo-300 via-violet-200 to-sky-300 bg-clip-text text-transparent;
   }
 }
 
@@ -39,19 +72,198 @@ body {
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #141a2e inset;
+  -webkit-box-shadow: 0 0 0 1000px #12182b inset;
   -webkit-text-fill-color: #e2e8f0;
   caret-color: #e2e8f0;
   transition: background-color 999999s ease-in-out 0s;
 }
 
 /* Animations */
-@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.animate-overlay { animation: overlayIn 0.18s ease-out; }
-.animate-modal { animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-10px) scale(1.03); }
+}
 
-/* Thanh cuộn tối */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.4); }
+.animate-overlay { animation: overlayIn 0.18s ease-out; }
+.animate-modal { animation: modalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-page { animation: pageFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-float { animation: floatSlow 8s ease-in-out infinite; }
+
+/* Thanh cuộn tối tinh gọn */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(129, 140, 248, 0.45);
+}
+
+/* ==========================================================================
+   LIGHT MODE — kích hoạt khi html[data-theme="light"]
+   Giữ nguyên chữ trắng trên các banner/nút gradient đậm (data-on-dark / gradient)
+   ========================================================================== */
+html[data-theme="light"] body {
+  color: #1e293b;
+  background-color: #f4f7fb;
+  background-image:
+    radial-gradient(60rem 45rem at 105% -10%, rgba(99, 102, 241, 0.14), transparent 58%),
+    radial-gradient(48rem 40rem at -8% 10%, rgba(168, 85, 247, 0.11), transparent 55%),
+    radial-gradient(44rem 38rem at 50% 115%, rgba(14, 165, 233, 0.10), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.05) 1px, transparent 0);
+}
+
+html[data-theme="light"] .glass {
+  background-color: rgba(255, 255, 255, 0.84);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    0 12px 32px -12px rgba(15, 23, 42, 0.10);
+}
+
+html[data-theme="light"] .glass-soft {
+  background-color: rgba(255, 255, 255, 0.65);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .glass-interactive {
+  background-color: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 10px 28px -12px rgba(15, 23, 42, 0.09);
+}
+html[data-theme="light"] .glass-interactive:hover {
+  background-color: rgba(255, 255, 255, 0.98);
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 18px 38px -14px rgba(79, 70, 229, 0.22);
+}
+
+html[data-theme="light"] .glass-input,
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+html[data-theme="light"] select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+/* Sidebar, Header, Modal & Popover surfaces in Light Mode */
+html[data-theme="light"] aside,
+html[data-theme="light"] header {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a;
+}
+html[data-theme="light"] [class*="bg-slate-900"],
+html[data-theme="light"] [class*="bg-slate-950"] {
+  background-color: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+}
+
+/* Surface tints & borders */
+html[data-theme="light"] [class*="bg-white/5"],
+html[data-theme="light"] [class*="bg-white/[0.04]"],
+html[data-theme="light"] [class*="bg-white/[0.05]"],
+html[data-theme="light"] [class*="bg-white/[0.06]"],
+html[data-theme="light"] [class*="bg-white/[0.07]"] {
+  background-color: rgba(15, 23, 42, 0.04);
+}
+html[data-theme="light"] [class*="bg-white/10"],
+html[data-theme="light"] [class*="bg-white/[0.08]"],
+html[data-theme="light"] [class*="bg-white/[0.1]"] {
+  background-color: rgba(15, 23, 42, 0.07);
+}
+html[data-theme="light"] [class*="border-white/"],
+html[data-theme="light"] [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(15, 23, 42, 0.09);
+}
+html[data-theme="light"] [class*="ring-white/"] {
+  --tw-ring-color: rgba(15, 23, 42, 0.09);
+}
+
+/* Typography contrast in Light Mode */
+html[data-theme="light"] .text-white { color: #0f172a; }
+html[data-theme="light"] .text-slate-100 { color: #1e293b; }
+html[data-theme="light"] .text-slate-200 { color: #334155; }
+html[data-theme="light"] .text-slate-300 { color: #475569; }
+html[data-theme="light"] .text-slate-400 { color: #64748b; }
+html[data-theme="light"] .text-slate-500 { color: #64748b; }
+
+/* Semantic accent text contrast in Light Mode */
+html[data-theme="light"] .text-indigo-200,
+html[data-theme="light"] .text-indigo-300 { color: #4338ca; }
+html[data-theme="light"] .text-violet-200,
+html[data-theme="light"] .text-violet-300 { color: #6d28d9; }
+html[data-theme="light"] .text-emerald-200,
+html[data-theme="light"] .text-emerald-300 { color: #047857; }
+html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-300 { color: #b45309; }
+html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] .text-red-200,
+html[data-theme="light"] .text-red-300 { color: #be123c; }
+html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-blue-300 { color: #0369a1; }
+html[data-theme="light"] .text-purple-300 { color: #7e22ce; }
+
+/* Preserve pure white text on colored gradient banners, buttons, badges & active nav */
+html[data-theme="light"] .on-dark-surface,
+html[data-theme="light"] .on-dark-surface .text-white,
+html[data-theme="light"] .on-dark-surface .text-indigo-100,
+html[data-theme="light"] .on-dark-surface [class*="text-indigo-100"],
+html[data-theme="light"] [class*="bg-gradient-to-"].text-white,
+html[data-theme="light"] [class*="bg-gradient-to-"] .text-white,
+html[data-theme="light"] .bg-indigo-600,
+html[data-theme="light"] .bg-emerald-600,
+html[data-theme="light"] .bg-rose-500,
+html[data-theme="light"] .bg-red-500 {
+  color: #ffffff !important;
+}
+html[data-theme="light"] .on-dark-surface [class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme="light"] .on-dark-surface [class*="border-white/"] {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+html[data-theme="light"] .on-dark-surface [class*="ring-white/"] {
+  --tw-ring-color: rgba(255, 255, 255, 0.24);
+}
+html[data-theme="light"] .on-dark-surface .text-amber-200 {
+  color: #fde68a !important;
+}
+
+/* Chrome autofill in Light Mode */
+html[data-theme="light"] input:-webkit-autofill,
+html[data-theme="light"] input:-webkit-autofill:hover,
+html[data-theme="light"] input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset;
+  -webkit-text-fill-color: #0f172a;
+  caret-color: #0f172a;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+}
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(79, 70, 229, 0.4);
+}

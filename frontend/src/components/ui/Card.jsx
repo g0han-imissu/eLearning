@@ -1,7 +1,7 @@
-/** Card — vỏ kính mờ tối (glass), bo góc 2xl. */
+/** Card — vỏ kính mờ tối (glass), bo góc 2xl, có tuỳ chọn hover nổi. */
 export default function Card({ children, className = '', padded = true, hover = false }) {
   return (
-    <div className={`glass ${hover ? 'hover:bg-white/[0.08] transition-colors' : ''} ${padded ? 'p-5' : ''} ${className}`}>
+    <div className={`${hover ? 'glass-interactive' : 'glass'} ${padded ? 'p-5' : ''} ${className}`}>
       {children}
     </div>
   );

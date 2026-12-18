@@ -6,6 +6,14 @@ import { updateProfile, requestChangePassword, confirmChangePassword } from '../
 import { uploadImage } from '../api/upload.api';
 import { Button, Input } from '../components/ui/FormField';
 
+const ROLE_META = {
+  SUPER_ADMIN: { label: 'Super Admin', cls: 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/25' },
+  ORG_ADMIN: { label: 'Quản trị tổ chức', cls: 'bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/25' },
+  ADMIN: { label: 'Quản trị', cls: 'bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/25' },
+  TEACHER: { label: 'Giảng viên', cls: 'bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/25' },
+  STUDENT: { label: 'Học viên', cls: 'bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/25' },
+};
+
 export default function ProfilePage() {
   const { user, setAuth, accessToken, refreshToken } = useAuthStore();
   const [tab, setTab] = useState('profile');
@@ -84,57 +92,83 @@ export default function ProfilePage() {
   ];
 
   return (
-    <div className="max-w-2xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white tracking-tight">Tài khoản của tôi</h1>
+    <div className="max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold text-white tracking-tight">Tài khoản của tôi</h1>
         <p className="text-sm text-slate-400 mt-1">Quản lý thông tin cá nhân và bảo mật</p>
       </div>
 
-      <div className="flex gap-1 mb-6 bg-white/10 rounded-xl p-1 w-fit">
+      <div className="glass p-1.5 inline-flex gap-1">
         {tabs.map(t => (
-          <button key={t.key} onClick={() => { setTab(t.key); setError(''); setSuccess(''); }}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all ${tab === t.key ? 'bg-white/5 shadow text-white' : 'text-slate-400 hover:text-slate-200'}`}>
-            <t.icon size={15} />{t.label}
+          <button
+            key={t.key}
+            onClick={() => { setTab(t.key); setError(''); setSuccess(''); }}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+              tab === t.key
+                ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-purple-600 text-white shadow-md shadow-indigo-600/30'
+                : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
+            }`}
+          >
+            <t.icon size={15} /> {t.label}
           </button>
         ))}
       </div>
 
       {success && (
-        <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl px-4 py-3 mb-4 text-sm">
-          <CheckCircle size={16} />{success}
+        <div className="flex items-center gap-2 bg-emerald-500/12 border border-emerald-400/30 text-emerald-300 rounded-xl px-4 py-3 text-sm font-medium">
+          <CheckCircle size={16} /> {success}
         </div>
       )}
       {error && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-300 rounded-xl px-4 py-3 mb-4 text-sm">{error}</div>
+        <div className="bg-rose-500/12 border border-rose-400/30 text-rose-300 rounded-xl px-4 py-3 text-sm font-medium">
+          {error}
+        </div>
       )}
 
       {tab === 'profile' && (
         <div className="glass overflow-hidden">
-          {/* Avatar section */}
-          <div className="bg-gradient-to-r from-indigo-500 to-purple-600 h-24" />
+          {/* Cover banner */}
+          <div className="on-dark-surface relative h-28 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 overflow-hidden">
+            <div
+              className="pointer-events-none absolute inset-0 opacity-15"
+              style={{
+                backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
+                backgroundSize: '20px 20px',
+              }}
+            />
+            <div className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-sky-400/25 blur-2xl" />
+          </div>
+
+          {/* Profile header: chỉ avatar nhô lên banner, tên & email nằm gọn dưới nền card */}
           <div className="px-6 pb-6">
-            <div className="flex items-end gap-4 -mt-10 mb-6">
-              <div className="relative">
-                <div className="w-20 h-20 bg-slate-800 rounded-full ring-4 ring-slate-900/70 shadow-lg shadow-black/30 flex items-center justify-center overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4 mb-6">
+              <div className="relative -mt-12 flex-shrink-0 w-fit">
+                <div className="on-dark-surface w-24 h-24 rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 ring-4 ring-white/90 shadow-xl shadow-indigo-900/30 flex items-center justify-center overflow-hidden">
                   {user?.avatarUrl
                     ? <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
-                    : <span className="text-3xl font-bold text-indigo-300">{user?.fullName?.[0]}</span>}
+                    : <span className="text-3xl font-extrabold text-white">{user?.fullName?.[0]?.toUpperCase() || 'U'}</span>}
                 </div>
-                <label className={`absolute -bottom-1 -right-1 w-7 h-7 bg-white/5 border border-white/10 rounded-full flex items-center justify-center cursor-pointer shadow hover:bg-white/5 transition-colors ${uploading ? 'opacity-50' : ''}`}>
-                  <Camera size={13} className="text-slate-400" />
+                <label
+                  title="Đổi ảnh đại diện"
+                  className={`on-dark-surface absolute bottom-0 right-0 w-8 h-8 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full flex items-center justify-center cursor-pointer shadow-lg ring-2 ring-white transition-all ${uploading ? 'opacity-50' : ''}`}
+                >
+                  <Camera size={14} />
                   <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} disabled={uploading} />
                 </label>
               </div>
-              <div className="mb-1">
-                <p className="font-bold text-white text-lg">{user?.fullName}</p>
-                <p className="text-sm text-slate-400">{user?.email}</p>
-                <div className="flex gap-1 mt-1">
-                  {user?.roles?.map(r => (
-                    <span key={r} className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                      r === 'ADMIN' ? 'bg-purple-500/15 text-purple-300' :
-                      r === 'TEACHER' ? 'bg-blue-500/15 text-blue-300' : 'bg-white/10 text-slate-300'
-                    }`}>{r === 'ADMIN' ? 'Quản trị' : r === 'TEACHER' ? 'Giảng viên' : 'Học viên'}</span>
-                  ))}
+
+              <div className="pt-1 sm:pt-3 min-w-0 flex-1">
+                <h2 className="font-extrabold text-white text-xl leading-tight truncate">{user?.fullName}</h2>
+                <p className="text-sm text-slate-400 mt-0.5 truncate">{user?.email}</p>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {user?.roles?.map(r => {
+                    const meta = ROLE_META[r] || { label: r, cls: 'bg-white/10 text-slate-300' };
+                    return (
+                      <span key={r} className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${meta.cls}`}>
+                        {meta.label}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -152,14 +186,14 @@ export default function ProfilePage() {
               </div>
               <div>
                 <label className="text-sm font-medium text-slate-200 mb-1.5 block">Email</label>
-                <Input value={user?.email} disabled className="bg-white/5 text-slate-500 cursor-not-allowed" />
+                <Input value={user?.email} disabled className="opacity-70 cursor-not-allowed" />
               </div>
 
               {isTeacher && (
                 <>
                   <div className="border-t border-white/10 pt-4">
                     <p className="text-sm font-semibold text-slate-100 mb-3 flex items-center gap-2">
-                      <BookOpen size={15} className="text-indigo-400" />Thông tin giảng viên
+                      <BookOpen size={15} className="text-indigo-400" /> Thông tin giảng viên
                     </p>
                     <div>
                       <label className="text-sm font-medium text-slate-200 mb-1.5 block">Chuyên môn</label>
@@ -190,7 +224,7 @@ export default function ProfilePage() {
         <div className="glass p-6">
           {!otpSent ? (
             <div className="text-center py-6">
-              <div className="w-16 h-16 bg-indigo-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-indigo-500/15 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <Lock size={28} className="text-indigo-400" />
               </div>
               <p className="text-slate-300 mb-2">Để đổi mật khẩu, chúng tôi sẽ gửi mã OTP đến email của bạn.</p>
