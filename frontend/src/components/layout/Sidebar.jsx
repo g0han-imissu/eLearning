@@ -70,7 +70,7 @@ export default function Sidebar({ title, subtitle, links, open = false, onClose 
         <div className="relative mx-3.5 mt-4 mb-2 p-3 rounded-2xl bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/[0.08]">
           <div className="flex items-center gap-3">
             <div className="relative flex-shrink-0">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 flex items-center justify-center text-xs font-bold overflow-hidden ring-2 ring-white/15 shadow-md">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 text-white flex items-center justify-center text-xs font-bold overflow-hidden ring-2 ring-white/15 shadow-md">
                 {user?.avatarUrl
                   ? <img src={user.avatarUrl} alt="" className="w-full h-full object-cover" />
                   : <span>{user?.fullName?.[0]?.toUpperCase() || 'U'}</span>}

@@ -201,6 +201,12 @@ html[data-theme="light"] [class*="divide-white/"] > :not([hidden]) ~ :not([hidde
 html[data-theme="light"] [class*="ring-white/"] {
   --tw-ring-color: rgba(15, 23, 42, 0.09);
 }
+html[data-theme="light"] .ring-slate-950 {
+  --tw-ring-color: #ffffff;
+}
+html[data-theme="light"] [class*="bg-gradient-to-"][class*="from-white/"] {
+  background-image: linear-gradient(to bottom right, rgba(15, 23, 42, 0.045), rgba(15, 23, 42, 0.015));
+}
 
 /* Typography contrast in Light Mode */
 html[data-theme="light"] .text-white { color: #0f172a; }
@@ -212,31 +218,38 @@ html[data-theme="light"] .text-slate-500 { color: #64748b; }
 
 /* Semantic accent text contrast in Light Mode */
 html[data-theme="light"] .text-indigo-200,
-html[data-theme="light"] .text-indigo-300 { color: #4338ca; }
+html[data-theme="light"] [class*="text-indigo-300"] { color: #4338ca; }
 html[data-theme="light"] .text-violet-200,
-html[data-theme="light"] .text-violet-300 { color: #6d28d9; }
+html[data-theme="light"] [class*="text-violet-300"] { color: #6d28d9; }
 html[data-theme="light"] .text-emerald-200,
-html[data-theme="light"] .text-emerald-300 { color: #047857; }
+html[data-theme="light"] [class*="text-emerald-300"] { color: #047857; }
 html[data-theme="light"] .text-amber-200,
-html[data-theme="light"] .text-amber-300 { color: #b45309; }
-html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] [class*="text-amber-300"] { color: #b45309; }
+html[data-theme="light"] [class*="text-rose-300"],
 html[data-theme="light"] .text-red-200,
-html[data-theme="light"] .text-red-300 { color: #be123c; }
-html[data-theme="light"] .text-sky-300,
-html[data-theme="light"] .text-blue-300 { color: #0369a1; }
-html[data-theme="light"] .text-purple-300 { color: #7e22ce; }
+html[data-theme="light"] [class*="text-red-300"] { color: #be123c; }
+html[data-theme="light"] [class*="text-sky-300"],
+html[data-theme="light"] [class*="text-blue-300"] { color: #0369a1; }
+html[data-theme="light"] [class*="text-purple-300"] { color: #7e22ce; }
+html[data-theme="light"] .hover\:text-white:hover { color: #0f172a; }
+html[data-theme="light"] .group:hover .group-hover\:text-indigo-200,
+html[data-theme="light"] .group:hover .group-hover\:text-indigo-300 { color: #4338ca; }
 
 /* Preserve pure white text on colored gradient banners, buttons, badges & active nav */
 html[data-theme="light"] .on-dark-surface,
 html[data-theme="light"] .on-dark-surface .text-white,
 html[data-theme="light"] .on-dark-surface .text-indigo-100,
 html[data-theme="light"] .on-dark-surface [class*="text-indigo-100"],
-html[data-theme="light"] [class*="bg-gradient-to-"].text-white,
-html[data-theme="light"] [class*="bg-gradient-to-"] .text-white,
+html[data-theme="light"] [class*="bg-gradient-to-"]:not([class*="from-white"]):not([class*="from-transparent"]).text-white,
+html[data-theme="light"] [class*="bg-gradient-to-"]:not([class*="from-white"]):not([class*="from-transparent"]) .text-white,
 html[data-theme="light"] .bg-indigo-600,
 html[data-theme="light"] .bg-emerald-600,
 html[data-theme="light"] .bg-rose-500,
 html[data-theme="light"] .bg-red-500 {
+  color: #ffffff !important;
+}
+html[data-theme="light"] .on-dark-surface .hover\:text-white:hover,
+html[data-theme="light"] [class*="bg-gradient-to-"]:not([class*="from-white"]):not([class*="from-transparent"]) .hover\:text-white:hover {
   color: #ffffff !important;
 }
 html[data-theme="light"] .on-dark-surface [class*="bg-white/"] {
@@ -250,6 +263,13 @@ html[data-theme="light"] .on-dark-surface [class*="ring-white/"] {
 }
 html[data-theme="light"] .on-dark-surface .text-amber-200 {
   color: #fde68a !important;
+}
+html[data-theme="light"] .on-dark-surface .text-amber-300 {
+  color: #fcd34d !important;
+}
+html[data-theme="light"] .on-dark-surface [class*="text-white/"],
+html[data-theme="light"] [class*="bg-gradient-to-"]:not([class*="from-white"]):not([class*="from-transparent"]) [class*="text-indigo-200"] {
+  color: rgba(255, 255, 255, 0.9) !important;
 }
 
 /* Chrome autofill in Light Mode */
