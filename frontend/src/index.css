@@ -349,6 +349,14 @@ html[data-theme="light"] .on-dark-surface .text-amber-200 { color: #fde68a !impo
 html[data-theme="light"] .on-dark-surface .text-emerald-300 { color: #6ee7b7 !important; }
 html[data-theme="light"] .on-dark-surface [class*="text-indigo-100"] { color: rgba(224, 231, 255, 0.9) !important; }
 
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not(.field):not(.glass-input),
+html[data-theme="light"] select:not(.field):not(.glass-input),
+html[data-theme="light"] textarea:not(.field):not(.glass-input) {
+  background-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
 /* Tôn trọng lựa chọn giảm chuyển động */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
