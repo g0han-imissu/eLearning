@@ -1,54 +1,52 @@
 import { Sparkles } from 'lucide-react';
 
+const cx = (...parts) => parts.filter(Boolean).join(' ');
+
 /**
- * PageHeader — tiêu đề trang hiện đại.
- * - variant="plain" (mặc định): tiêu đề + mô tả + slot hành động bên phải.
- * - variant="hero": banner gradient indigo→tím (dùng cho dashboard/trang chính).
+ * PageHeader — tiêu đề trang.
+ * variant="plain" (mặc định): icon nhỏ + tiêu đề + mô tả + vùng hành động bên phải.
+ * variant="hero": banner gradient, dùng cho dashboard và trang chủ của mỗi vai trò.
  */
 export default function PageHeader({ title, subtitle, actions, variant = 'plain', icon, eyebrow }) {
   if (variant === 'hero') {
     return (
-      <div className="on-dark-surface relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-800 px-6 py-7 sm:px-8 sm:py-9 text-white shadow-2xl shadow-indigo-900/35 ring-1 ring-inset ring-white/20">
-        <div className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="pointer-events-none absolute right-24 -bottom-10 w-44 h-44 rounded-full bg-fuchsia-400/25 blur-3xl" />
+      <div className="on-dark-surface relative overflow-hidden rounded-[var(--radius-xl)] bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 px-6 py-7 text-white shadow-xl shadow-indigo-950/30 ring-1 ring-inset ring-white/15 sm:px-8 sm:py-8">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl" />
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.08]"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
-            backgroundSize: '22px 22px',
-          }}
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '24px 24px' }}
         />
-        <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
-          <div>
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             {eyebrow && (
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 backdrop-blur-md px-3 py-1 rounded-full mb-3.5 ring-1 ring-white/20">
+              <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-semibold ring-1 ring-inset ring-white/20">
                 <Sparkles size={12} className="text-amber-200" />
                 {eyebrow}
               </div>
             )}
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
-            {subtitle && <p className="text-sm text-indigo-100/90 mt-2 max-w-2xl leading-relaxed">{subtitle}</p>}
+            <h1 className="text-xl font-extrabold leading-tight sm:text-2xl">{title}</h1>
+            {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-indigo-100/85">{subtitle}</p>}
           </div>
-          {actions && <div className="flex-shrink-0">{actions}</div>}
+          {actions && <div className="flex flex-shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div className="flex items-center gap-3.5 min-w-0">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3">
         {icon && (
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/35 ring-1 ring-white/20 flex-shrink-0">
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[var(--radius)] bg-[color:var(--accent-soft)] text-[color:var(--accent-ink)] ring-1 ring-inset ring-indigo-400/25">
             {icon}
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="text-2xl font-extrabold text-white tracking-tight truncate">{title}</h1>
-          {subtitle && <p className="text-sm text-slate-400 mt-1">{subtitle}</p>}
+          <h1 className="truncate text-xl font-extrabold text-[color:var(--ink)] sm:text-2xl">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm text-[color:var(--ink-3)]">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex-shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
