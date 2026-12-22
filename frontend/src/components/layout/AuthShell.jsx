@@ -11,80 +11,67 @@ const FEATURES = [
 
 /**
  * AuthShell — khung chung cho các trang đăng nhập/đăng ký:
- * thẻ kính lớn căn giữa màn hình, chia 2 nửa brand + form.
+ * một thẻ lớn căn giữa, nửa trái là thương hiệu, nửa phải là biểu mẫu.
  */
 export default function AuthShell({ headline, tagline, children }) {
   return (
-    <div className="relative min-h-screen flex items-center justify-center p-4 sm:p-8 overflow-hidden">
-      {/* Ambient glows */}
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden p-4 sm:p-8">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-600/20 blur-3xl animate-float" />
-        <div className="absolute -bottom-32 -right-20 w-[28rem] h-[28rem] rounded-full bg-fuchsia-600/15 blur-3xl animate-float" style={{ animationDelay: '-4s' }} />
+        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-indigo-600/15 blur-3xl" />
+        <div className="absolute -bottom-40 -right-24 h-[26rem] w-[26rem] rounded-full bg-fuchsia-600/10 blur-3xl" />
       </div>
 
-      {/* Floating Theme Toggle */}
-      <div className="fixed top-4 right-4 z-30">
+      <div className="fixed right-4 top-4 z-30">
         <ThemeToggle showLabel />
       </div>
 
-      <div className="relative w-full max-w-5xl lg:min-h-[620px] glass !rounded-3xl overflow-hidden grid lg:grid-cols-12 shadow-2xl shadow-black/60 animate-page">
-        {/* Specular top highlight */}
-        <div className="pointer-events-none absolute -top-px inset-x-10 h-px bg-gradient-to-r from-transparent via-indigo-400/70 to-transparent z-10" />
+      <div className="animate-page relative grid w-full max-w-5xl overflow-hidden rounded-[var(--radius-xl)] lg:min-h-[600px] lg:grid-cols-12">
+        <div className="glass absolute inset-0 rounded-[var(--radius-xl)]" />
 
-        {/* Brand panel */}
-        <div className="on-dark-surface relative hidden lg:flex lg:col-span-6 flex-col justify-between overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-800 text-white p-11">
-          <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-sky-400/25 blur-3xl animate-float" />
-          <div className="absolute -left-12 bottom-6 w-64 h-64 rounded-full bg-fuchsia-400/25 blur-3xl animate-float" style={{ animationDelay: '-3s' }} />
+        {/* Nửa thương hiệu */}
+        <div className="on-dark-surface relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-800 p-10 text-white lg:col-span-6 lg:flex">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl" />
           <div
-            className="absolute inset-0 opacity-[0.09]"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
-              backgroundSize: '24px 24px',
-            }}
+            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '24px 24px' }}
           />
 
-          {/* Top brand header */}
           <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 bg-white/15 backdrop-blur-md rounded-2xl flex items-center justify-center ring-1 ring-white/25 shadow-lg shadow-black/20">
-                <GraduationCap size={22} className="text-white" />
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/15 ring-1 ring-inset ring-white/25">
+                <GraduationCap size={20} className="text-white" />
               </div>
               <div>
-                <span className="block text-base font-extrabold tracking-tight leading-none">LMS Platform</span>
-                <span className="block text-[11px] text-indigo-100/75 font-medium mt-1">Education Cloud</span>
+                <span className="block text-sm font-extrabold leading-none tracking-tight">LMS Platform</span>
+                <span className="mt-1 block text-xs font-medium text-indigo-100/75">Education Cloud</span>
               </div>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-white/15 backdrop-blur-md px-3 py-1.5 rounded-full ring-1 ring-white/20">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ring-white/20">
               <Sparkles size={12} /> Thế hệ mới
             </span>
           </div>
 
-          {/* Center headline + features */}
           <div className="relative my-auto py-10">
-            <h2 className="text-[30px] font-extrabold leading-[1.2] tracking-tight whitespace-pre-line">
+            <h2 className="whitespace-pre-line text-[26px] font-extrabold leading-[1.25] tracking-tight">
               {headline}
             </h2>
-            <p className="text-indigo-100/85 mt-4 max-w-md text-sm leading-relaxed">
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-indigo-100/85">
               {tagline}
             </p>
-            <div className="grid grid-cols-2 gap-3 mt-9">
+            <div className="mt-8 grid grid-cols-2 gap-2.5">
               {FEATURES.map(({ icon, label, desc }) => (
-                <div
-                  key={label}
-                  className="group bg-white/[0.11] hover:bg-white/[0.17] backdrop-blur-md rounded-2xl p-3.5 ring-1 ring-white/15 transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
-                    {createElement(icon, { size: 15, className: 'text-white' })}
+                <div key={label} className="rounded-[var(--radius)] bg-white/10 p-3 ring-1 ring-inset ring-white/15">
+                  <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/15">
+                    {createElement(icon, { size: 14, className: 'text-white' })}
                   </div>
-                  <p className="text-xs font-bold text-white leading-snug">{label}</p>
-                  <p className="text-[11px] text-indigo-100/75 mt-0.5">{desc}</p>
+                  <p className="text-xs font-bold leading-snug text-white">{label}</p>
+                  <p className="mt-0.5 text-[11px] text-indigo-100/75">{desc}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Bottom footer */}
-          <div className="relative flex items-center justify-between text-[11px] text-indigo-100/70 pt-4 border-t border-white/15">
+          <div className="relative flex items-center justify-between border-t border-white/15 pt-4 text-[11px] text-indigo-100/70">
             <span>© {new Date().getFullYear()} LMS Platform</span>
             <span className="inline-flex items-center gap-1.5 font-medium">
               <ShieldCheck size={13} className="text-emerald-300" /> Bảo mật & Realtime
@@ -92,17 +79,16 @@ export default function AuthShell({ headline, tagline, children }) {
           </div>
         </div>
 
-        {/* Form panel */}
-        <div className="lg:col-span-6 flex items-center justify-center px-6 py-10 sm:px-12 sm:py-14 bg-slate-950/35">
+        {/* Nửa biểu mẫu */}
+        <div className="relative flex items-center justify-center px-6 py-10 sm:px-10 sm:py-12 lg:col-span-6">
           <div className="w-full max-w-sm">
-            {/* Logo cho mobile (brand panel bị ẩn) */}
-            <div className="lg:hidden flex items-center gap-3 mb-9 justify-center">
-              <div className="w-11 h-11 bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-indigo-600/40 ring-1 ring-white/20">
-                <GraduationCap size={22} />
+            <div className="mb-8 flex items-center justify-center gap-2.5 lg:hidden">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-gradient-to-br from-indigo-500 to-violet-600 text-white ring-1 ring-inset ring-white/20">
+                <GraduationCap size={20} />
               </div>
               <div>
-                <span className="block text-lg font-extrabold text-white leading-none">LMS Platform</span>
-                <span className="block text-[11px] text-indigo-300/80 font-medium mt-0.5">Education Cloud</span>
+                <span className="block text-base font-extrabold leading-none text-white">LMS Platform</span>
+                <span className="mt-0.5 block text-xs font-medium text-indigo-300/80">Education Cloud</span>
               </div>
             </div>
             {children}
