@@ -8,7 +8,7 @@ import { Button } from '../../../components/ui/FormField';
 import { fmtDuration } from './format';
 
 /* ================= Bài học ================= */
-export default function ContentsTab({ classId }) {
+export default function ContentsTab({ classId, onProgressChange }) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [openModules, setOpenModules] = useState({});
@@ -26,6 +26,7 @@ export default function ContentsTab({ classId }) {
   const toggleComplete = async (contentId, current) => {
     await studentApi.saveContentProgress(classId, contentId, { completed: !current });
     load();
+    onProgressChange?.();
   };
 
   if (!data) return <p className="text-center py-10 text-slate-500">Đang tải...</p>;

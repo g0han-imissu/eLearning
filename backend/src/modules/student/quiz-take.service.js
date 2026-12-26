@@ -1,5 +1,6 @@
 import prisma from "../../lib/prisma.js";
 import ApiError from "../../utils/apiError.js";
+import { refreshClassProgress } from "../content/content.repository.js";
 import {
   attemptExpiresAt, isPastGrace, publicQuestions, gradeAttempt, averageBestScore,
 } from "./quiz-take.logic.js";
@@ -56,6 +57,13 @@ const finalizeAttempt = async (attempt, quiz, answers, focusLostCount) => {
       },
     });
   }
+  // Nộp quiz là hoàn thành nội dung đó, dù làm ở trang học hay ở tab Quiz
+  await prisma.contentProgress.upsert({
+    where: { contentId_studentId: { contentId: quiz.contentId, studentId: attempt.studentId } },
+    update: { completed: true },
+    create: { contentId: quiz.contentId, studentId: attempt.studentId, completed: true },
+  });
+  await refreshClassProgress(attempt.classId, attempt.studentId);
   return { attempt: updated, result };
 };
 

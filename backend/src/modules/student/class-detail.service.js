@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import prisma from "../../lib/prisma.js";
 import ApiError from "../../utils/apiError.js";
+import { refreshClassProgress } from "../content/content.repository.js";
 
 const ACTIVE_ENROLL = ["ENROLLED", "IN_PROGRESS", "COMPLETED"];
 const UPLOAD_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../uploads");
@@ -189,29 +190,21 @@ export const saveContentProgress = async ({ classId, contentId, studentId, compl
     throw new ApiError(400, "Cần xem hết video để hoàn thành");
   }
 
+  // completed chỉ đổi khi client gửi rõ ràng: lưu vị trí định kỳ không được làm mất trạng thái đã hoàn thành.
+  // Vị trí học cũng không lùi khi mở lại bài, trừ khi sinh viên tự bỏ đánh dấu.
+  const where = { contentId_studentId: { contentId, studentId } };
+  const saved = await prisma.contentProgress.findUnique({ where });
+  const position = Math.max(0, Math.floor(Number(lastPositionSec) || 0));
+  const nextPosition = completed === false ? position : Math.max(saved?.lastPositionSec ?? 0, position);
   await prisma.contentProgress.upsert({
-    where: { contentId_studentId: { contentId, studentId } },
-    update: {
-      ...(completed !== undefined && { completed }),
-      ...(lastPositionSec !== undefined && { lastPositionSec }),
-    },
-    create: { contentId, studentId, completed: Boolean(completed), lastPositionSec: lastPositionSec ?? 0 },
+    where,
+    update: { ...(typeof completed === "boolean" && { completed }), lastPositionSec: nextPosition },
+    create: { contentId, studentId, completed: completed === true, lastPositionSec: nextPosition },
   });
 
   // Tính lại % tiến độ enrollment từ server — không tin số liệu client
-  const [total, done] = await Promise.all([
-    prisma.content.count({ where: publishedContentWhere(classId) }),
-    prisma.contentProgress.count({ where: { studentId, completed: true, content: publishedContentWhere(classId) } }),
-  ]);
-  const progress = total > 0 ? Math.round((done / total) * 10000) / 100 : 0;
-  const enrollment = await prisma.enrollment.findFirst({ where: { classId, studentId } });
-  const status = progress >= 100 ? "COMPLETED" : progress > 0 ? "IN_PROGRESS" : enrollment.status;
-  await prisma.enrollment.update({
-    where: { classId_studentId: { classId, studentId } },
-    data: { progress, status, ...(status === "COMPLETED" && !enrollment.completedAt && { completedAt: new Date() }) },
-  });
-
-  return { progress, completedCount: done, totalCount: total };
+  const [result] = await refreshClassProgress(classId, studentId);
+  return { progress: result.progress, completedCount: result.completedCount, totalCount: result.totalCount };
 };
 
 /* ================= Quiz ================= */

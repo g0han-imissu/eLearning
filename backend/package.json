@@ -14,7 +14,8 @@
     "prisma:studio": "prisma studio",
     "seed": "node prisma/seed.js",
     "test": "node --test --experimental-test-module-mocks \"test/**/*.test.js\"",
-    "seed:demo": "node prisma/seed-demo.js"
+    "seed:demo": "node prisma/seed-demo.js",
+    "progress:sync": "node prisma/sync-progress.js"
   },
   "keywords": [],
   "author": "",

@@ -1,4 +1,5 @@
 import prisma from "../../lib/prisma.js";
+import { progressState, isMediaChanged } from "./progress.logic.js";
 
 export const createLecture = (data) => prisma.lecture.create({ data });
 
@@ -89,22 +90,26 @@ export const findContentById = (id) =>
 
 export const deleteContent = (id) => prisma.content.delete({ where: { id } });
 
-export const refreshClassProgress = async (classId) => {
+const ACTIVE_ENROLL = ["ENROLLED", "IN_PROGRESS", "COMPLETED"];
+const publishedInClass = (classId) => ({ module: { lecture: { classId, isPublished: true } } });
+
+// Tính lại tiến độ từ content_progress rồi lưu vào enrollment.
+// Có studentId: chỉ 1 sinh viên. Không có: cả lớp (khi giảng viên thêm, xoá, ẩn nội dung).
+export const refreshClassProgress = async (classId, studentId) => {
   const enrollments = await prisma.enrollment.findMany({
-    where: { classId, status: { in: ["ENROLLED", "IN_PROGRESS", "COMPLETED"] } },
-    select: { studentId: true },
+    where: { classId, status: { in: ACTIVE_ENROLL }, ...(studentId && { studentId }) },
+    select: { studentId: true, status: true, completedAt: true },
   });
-  const total = await prisma.content.count({ where: { module: { lecture: { classId, isPublished: true } } } });
-  await Promise.all(enrollments.map(async ({ studentId }) => {
+  const total = await prisma.content.count({ where: publishedInClass(classId) });
+  const results = await Promise.all(enrollments.map(async (enrollment) => {
     const done = await prisma.contentProgress.count({
-      where: { studentId, completed: true, content: { module: { lecture: { classId, isPublished: true } } } },
+      where: { studentId: enrollment.studentId, completed: true, content: publishedInClass(classId) },
     });
-    const progress = total ? Math.round((done / total) * 10000) / 100 : 0;
-    await prisma.enrollment.updateMany({
-      where: { classId, studentId },
-      data: { progress, status: progress >= 100 ? "COMPLETED" : progress > 0 ? "IN_PROGRESS" : "ENROLLED", ...(progress < 100 && { completedAt: null }) },
-    });
+    const state = progressState({ total, done, enrollment });
+    await prisma.enrollment.updateMany({ where: { classId, studentId: enrollment.studentId }, data: state });
+    return { studentId: enrollment.studentId, progress: state.progress, completedCount: done, totalCount: total };
   }));
+  return results;
 };
 
 export const updateContentWithMedia = ({ id, type, title, orderIndex, payload }) =>
@@ -115,8 +120,11 @@ export const updateContentWithMedia = ({ id, type, title, orderIndex, payload })
     if (Object.keys(data).length > 0) await tx.content.update({ where: { id }, data });
 
     if (payload) {
+      const current = await tx.content.findUnique({ where: { id }, include: { video: true, document: true } });
       // A changed lesson needs to be studied again by every enrolled student.
-      await tx.contentProgress.updateMany({ where: { contentId: id }, data: { completed: false, lastPositionSec: 0 } });
+      if (isMediaChanged(type, current, payload)) {
+        await tx.contentProgress.updateMany({ where: { contentId: id }, data: { completed: false, lastPositionSec: 0 } });
+      }
       if (type === "VIDEO") {
         await tx.video.upsert({
           where: { contentId: id },
