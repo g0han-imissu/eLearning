@@ -8,7 +8,7 @@ import { Button } from '../../../components/ui/FormField';
 import { fmtDate } from './format';
 
 /* ================= Quiz — lịch sử & xem lại ================= */
-export default function QuizzesTab({ classId }) {
+export default function QuizzesTab({ classId, onProgressChange }) {
   const [items, setItems] = useState(null);
   const [liveResults, setLiveResults] = useState(null);
   const [resultModal, setResultModal] = useState(null);
@@ -136,7 +136,7 @@ export default function QuizzesTab({ classId }) {
             classId={classId}
             quizId={taking.quizId}
             intro={{ title: taking.title, timeLimitMin: taking.timeLimitMin }}
-            onFinished={() => loadQuizzes()}
+            onFinished={() => { loadQuizzes(); onProgressChange?.(); }}
           />
         </Modal>
       )}

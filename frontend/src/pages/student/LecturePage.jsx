@@ -10,12 +10,13 @@ const DocumentPreview = lazy(() => import('../../components/student/DocumentPrev
 const typeIcon = { VIDEO: Play, DOCUMENT: FileText, QUIZ: ClipboardList };
 const typeColor = { VIDEO: 'bg-blue-500/15 text-blue-300', DOCUMENT: 'bg-orange-500/15 text-orange-300', QUIZ: 'bg-purple-500/15 text-purple-300' };
 
-function VideoPlayer({ content, onWatched, onProgress }) {
+// initialSeconds: vị trí đã xem lần trước. completed: đã xem xong thì xem lại tự do, không ghi tiến độ nữa
+function VideoPlayer({ content, onWatched, onProgress, initialSeconds = 0, completed = false }) {
   const videoRef = useRef(null);
-  const reported = useRef(false);
-  const lastTime = useRef(0);
-  const watchedSeconds = useRef(0);
-  const lastReportedSeconds = useRef(0);
+  const reported = useRef(completed);
+  const lastTime = useRef(initialSeconds);
+  const watchedSeconds = useRef(initialSeconds);
+  const lastReportedSeconds = useRef(initialSeconds);
   const savingCompletion = useRef(false);
 
   const handleTimeUpdate = () => {
@@ -44,7 +45,15 @@ function VideoPlayer({ content, onWatched, onProgress }) {
       }).catch(() => { savingCompletion.current = false; });
     }
   };
+  const resume = () => {
+    const v = videoRef.current;
+    if (!v || reported.current || lastTime.current <= 0) return;
+    // Vị trí lưu có thể dài hơn video nếu giảng viên đổi file: khi đó xem lại từ đầu
+    if (lastTime.current >= v.duration) { lastTime.current = 0; watchedSeconds.current = 0; lastReportedSeconds.current = 0; }
+    v.currentTime = lastTime.current;
+  };
   const preventSeek = () => {
+    if (reported.current) return;
     const v = videoRef.current;
     if (v && Math.abs(v.currentTime - lastTime.current) > 1.5) v.currentTime = lastTime.current;
   };
@@ -56,6 +65,7 @@ function VideoPlayer({ content, onWatched, onProgress }) {
         src={content.video?.videoUrl}
         controls
         className="w-full h-full"
+        onLoadedMetadata={resume}
         onTimeUpdate={handleTimeUpdate}
         onSeeking={preventSeek}
         onPlay={() => { if (videoRef.current) lastTime.current = videoRef.current.currentTime; }}
@@ -64,10 +74,10 @@ function VideoPlayer({ content, onWatched, onProgress }) {
   );
 }
 
-function DocumentViewer({ content, classId, onViewed, initialSeconds = 0 }) {
-  const [seconds, setSeconds] = useState(initialSeconds);
+function DocumentViewer({ content, classId, onViewed, initialSeconds = 0, completed = false }) {
+  const [seconds, setSeconds] = useState(completed ? 300 : initialSeconds);
   const [previewReady, setPreviewReady] = useState(false);
-  const completionReported = useRef(false);
+  const completionReported = useRef(completed);
   const onViewedRef = useRef(onViewed);
   useEffect(() => { onViewedRef.current = onViewed; }, [onViewed]);
   useEffect(() => {
@@ -84,7 +94,7 @@ function DocumentViewer({ content, classId, onViewed, initialSeconds = 0 }) {
       }
       return;
     }
-    if (seconds > 0 && seconds % 10 === 0) onViewedRef.current?.(seconds, false);
+    if (seconds > 0 && seconds % 10 === 0) onViewedRef.current?.(seconds);
   }, [seconds]);
   const url = content.document?.fileUrl;
   const downloadUrl = url?.includes('/upload/')
@@ -167,14 +177,15 @@ export default function StudentLecturePage() {
     if (completedIds.has(contentId)) return true;
     return saveItemProgress(contentId, lastPositionSec, true);
   };
+  // completed chỉ gửi khi vừa học xong. Lưu vị trí định kỳ không được đụng tới trạng thái hoàn thành.
   const saveItemProgress = (contentId, seconds, completed) => {
     // Keep periodic progress writes and the final completion write in order.
     const request = progressWriteRef.current.then(() =>
-      saveContentProgress(classId, contentId, { completed, lastPositionSec: seconds }),
+      saveContentProgress(classId, contentId, { ...(completed && { completed }), lastPositionSec: seconds }),
     );
     progressWriteRef.current = request.catch(() => false);
     return request.then(() => {
-    setContentProgress(previous => ({ ...previous, [contentId]: { ...previous[contentId], lastPositionSec: seconds, completed } }));
+    setContentProgress(previous => ({ ...previous, [contentId]: { ...previous[contentId], lastPositionSec: seconds, ...(completed && { completed }) } }));
     if (completed) setCompletedIds(previous => new Set([...previous, contentId]));
     setProgressError('');
     return true;
@@ -250,13 +261,16 @@ export default function StudentLecturePage() {
             {progressError && <p role="alert" className="mb-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">{progressError}</p>}
             {displayContent.type === 'VIDEO' && (
               <VideoPlayer
+                key={displayContent.id}
                 content={displayContent}
-                onProgress={(seconds) => saveItemProgress(displayContent.id, seconds, false)}
+                initialSeconds={contentProgress[displayContent.id]?.lastPositionSec || 0}
+                completed={completedIds.has(displayContent.id)}
+                onProgress={(seconds) => saveItemProgress(displayContent.id, seconds)}
                 onWatched={(seconds) => markDone(displayContent.id, seconds)}
               />
             )}
             {displayContent.type === 'DOCUMENT' && (
-              <DocumentViewer key={displayContent.id} content={displayContent} classId={classId} initialSeconds={contentProgress[displayContent.id]?.lastPositionSec || 0} onViewed={(seconds, completed) => saveItemProgress(displayContent.id, seconds, completed)} />
+              <DocumentViewer key={displayContent.id} content={displayContent} classId={classId} initialSeconds={contentProgress[displayContent.id]?.lastPositionSec || 0} completed={completedIds.has(displayContent.id)} onViewed={(seconds, completed) => saveItemProgress(displayContent.id, seconds, completed)} />
             )}
             {displayContent.type === 'QUIZ' && (
               <QuizTaker content={displayContent} classId={classId} onCompleted={() => markDone(displayContent.id)} />

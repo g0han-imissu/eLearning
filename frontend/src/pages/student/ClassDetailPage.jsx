@@ -1,4 +1,4 @@
-import { useEffect, useState, createElement } from 'react';
+import { useCallback, useEffect, useState, createElement } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, HelpCircle, ClipboardList, Megaphone, Users, FolderOpen, LayoutDashboard, BookOpen, Award, Video,
@@ -32,11 +32,11 @@ export default function ClassDetailPage() {
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    studentApi.getClassOverview(classId)
-      .then((r) => setOverview(r.data))
-      .catch((e) => setError(e.response?.data?.message || 'Không tải được lớp học'));
-  }, [classId]);
+  // Gọi lại sau khi đánh dấu bài học hoặc nộp quiz để % ở đầu trang khớp ngay
+  const loadOverview = useCallback(() => studentApi.getClassOverview(classId)
+    .then((r) => setOverview(r.data))
+    .catch((e) => setError(e.response?.data?.message || 'Không tải được lớp học')), [classId]);
+  useEffect(() => { loadOverview(); }, [loadOverview]);
 
   if (error) {
     return (
@@ -135,9 +135,9 @@ export default function ClassDetailPage() {
 
       <div className="animate-page" key={tab}>
         {tab === 'overview' && <OverviewTab overview={overview} classId={classId} onGoTab={setTab} />}
-        {tab === 'contents' && <ContentsTab classId={classId} />}
+        {tab === 'contents' && <ContentsTab classId={classId} onProgressChange={loadOverview} />}
         {tab === 'assignments' && <AssignmentsTab classId={classId} />}
-        {tab === 'quizzes' && <QuizzesTab classId={classId} />}
+        {tab === 'quizzes' && <QuizzesTab classId={classId} onProgressChange={loadOverview} />}
         {tab === 'grades' && <GradesTab classId={classId} />}
         {tab === 'members' && <MembersTab classId={classId} />}
         {tab === 'announcements' && <AnnouncementsTab classId={classId} />}

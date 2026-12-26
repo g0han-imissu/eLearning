@@ -1,7 +1,7 @@
 import { useEffect, useState, createElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Video, LogIn, Clock, TrendingUp, Award, CheckCircle, GraduationCap, Sparkles, ArrowRight } from 'lucide-react';
-import { getMe, getMyEnrollments, joinClassByCode } from '../../api/student.api';
+import { getMyEnrollments, joinClassByCode } from '../../api/student.api';
 import useAuthStore from '../../stores/authStore';
 
 const COVER_GRADIENTS = [
@@ -40,9 +40,8 @@ export default function StudentClassesPage() {
 
   const load = async () => {
     try {
-      const [meRes] = await Promise.all([getMe(), getMyEnrollments()]);
-      const me = meRes.data;
-      const enrs = me.enrollments || [];
+      // /student/enrollments trả kèm môn học và giảng viên (/student/me không có giảng viên)
+      const enrs = (await getMyEnrollments()).data || [];
       const active = enrs.filter(e => e.status !== 'PENDING' && e.status !== 'DROPPED');
       setKpi({
         total: active.length,

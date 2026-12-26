@@ -4,7 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 export default function Confirm({ message, onConfirm, onCancel }) {
   const cancelRef = useRef(null);
   const cancelCb = useRef(onCancel);
-  cancelCb.current = onCancel;
+  useEffect(() => { cancelCb.current = onCancel; }, [onCancel]);
 
   useEffect(() => {
     const onKey = (e) => {

@@ -1,7 +1,5 @@
 import { Sparkles } from 'lucide-react';
 
-const cx = (...parts) => parts.filter(Boolean).join(' ');
-
 /**
  * PageHeader — tiêu đề trang.
  * variant="plain" (mặc định): icon nhỏ + tiêu đề + mô tả + vùng hành động bên phải.

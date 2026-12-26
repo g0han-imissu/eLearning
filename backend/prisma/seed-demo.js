@@ -75,6 +75,33 @@ async function createQuizWithQuestions(moduleId, orderIndex, quizConfig, bank) {
   return { quiz, questionRows };
 }
 
+// Bài làm mẫu: nCorrect câu đầu đúng, còn lại sai
+const answerSet = (questionRows, nCorrect) => questionRows.map((q, i) => ({
+  questionId: q.id,
+  answerId: q.answers.find((a) => a.isCorrect === (i < nCorrect)).id,
+}));
+
+// Đánh dấu hoàn thành `count` nội dung đầu tiên của lớp rồi tính tiến độ từ đó, để số trên dashboard
+// khớp với trang học. Quiz chỉ được tính khi sinh viên có bài nộp (attemptedQuizId).
+async function completeLessons({ classId, studentId, count, attemptedQuizId, activeAt }) {
+  const contents = await prisma.content.findMany({
+    where: { module: { lecture: { classId, isPublished: true } } },
+    orderBy: [{ module: { orderIndex: "asc" } }, { orderIndex: "asc" }],
+    include: { video: true, quiz: true },
+  });
+  const quizzes = contents.filter((c) => c.quiz && c.quiz.id === attemptedQuizId);
+  const lessons = contents.filter((c) => c.type !== "QUIZ");
+  const finished = [...quizzes, ...lessons].slice(0, count);
+  await prisma.contentProgress.createMany({
+    data: finished.map((c) => ({
+      contentId: c.id, studentId, completed: true, updatedAt: activeAt,
+      lastPositionSec: c.type === "VIDEO" ? c.video.durationSecond ?? 0 : c.type === "DOCUMENT" ? 300 : 0,
+    })),
+  });
+  const progress = Math.round((finished.length / contents.length) * 10000) / 100;
+  await prisma.enrollment.update({ where: { classId_studentId: { classId, studentId } }, data: { progress } });
+}
+
 async function main() {
   if (process.argv.includes("--reset")) return reset();
 
@@ -149,18 +176,17 @@ async function main() {
   });
 
   // ── Ghi danh WEB01 (6 SV — đủ mức nguy cơ) ───────────────────────────────
-  const progress = [95, 80, 60, 35, 15, 5];
-  for (const [i, s] of students.entries()) {
+  // Tiến độ được tính ở dưới bằng completeLessons, không ghi số cố định
+  for (const s of students) {
     await prisma.enrollment.create({
-      data: { organizationId: org.id, classId: cls.id, studentId: s.id, status: i < 5 ? "IN_PROGRESS" : "ENROLLED", progress: progress[i] },
+      data: { organizationId: org.id, classId: cls.id, studentId: s.id, status: "IN_PROGRESS" },
     });
   }
 
   // ── Ghi danh CSDL01 (sv1..sv4) ───────────────────────────────────────────
-  const progress2 = [70, 55, 40, 20];
-  for (const [i, p] of progress2.entries()) {
+  for (const s of students.slice(0, 4)) {
     await prisma.enrollment.create({
-      data: { organizationId: org.id, classId: cls2.id, studentId: students[i].id, status: "IN_PROGRESS", progress: p, avgScore: [85, 75, 65, 50][i] },
+      data: { organizationId: org.id, classId: cls2.id, studentId: s.id, status: "IN_PROGRESS" },
     });
   }
 
@@ -177,10 +203,10 @@ async function main() {
   const ch4 = await prisma.module.create({ data: { lectureId: lecture.id, title: "Chương 4: Backend Node.js & REST API", orderIndex: 4 } });
 
   // Chương 1
-  const video1 = await prisma.content.create({
+  await prisma.content.create({
     data: { moduleId: ch1.id, type: "VIDEO", title: "Bài 1.1: Cấu trúc ngữ nghĩa HTML5", orderIndex: 1, video: { create: { videoUrl: SAMPLE_VIDEO, provider: "external", durationSecond: 420 } } },
   });
-  const doc1 = await prisma.content.create({
+  await prisma.content.create({
     data: { moduleId: ch1.id, type: "DOCUMENT", title: "Bài 1.2: Slide CSS Flexbox & Grid Layout", orderIndex: 2, document: { create: { fileUrl: SAMPLE_PDF, fileType: "application/pdf" } } },
   });
   await prisma.content.create({
@@ -236,16 +262,12 @@ async function main() {
   });
 
   // Lượt làm bài mẫu (đúng 4/4, 3/4, 1/4) — sv3 có dấu hiệu rời tab nhiều lần
-  const answerSet = (nCorrect) => questionRows.map((q, i) => ({
-    questionId: q.id,
-    answerId: (i < nCorrect ? q.answers.find((a) => a.isCorrect) : q.answers.find((a) => !a.isCorrect)).id,
-  }));
   const attempts = [[0, 4, 0], [1, 3, 1], [2, 3, 5], [3, 1, 0]];
   for (const [si, nCorrect, focusLost] of attempts) {
     const score = (nCorrect / jsBank.length) * 100;
     await prisma.quizAttempt.create({
       data: {
-        quizId: quiz.id, studentId: students[si].id, classId: cls.id, answers: answerSet(nCorrect),
+        quizId: quiz.id, studentId: students[si].id, classId: cls.id, answers: answerSet(questionRows, nCorrect),
         score, passed: score >= 60, startedAt: daysAgo(3 + si), submittedAt: new Date(daysAgo(3 + si).getTime() + 6 * 60 * 1000),
         focusLostCount: focusLost,
       },
@@ -259,11 +281,14 @@ async function main() {
     });
   }
 
-  // Hoạt động học gần đây
-  for (const si of [0, 1, 2]) {
-    await prisma.contentProgress.create({ data: { contentId: video1.id, studentId: students[si].id, completed: true, lastPositionSec: 420 } });
+  // Nội dung đã học của từng SV (trên 11 nội dung) và lần học gần nhất — đủ các mức nguy cơ
+  const learned = [[10, 1], [9, 2], [7, 3], [4, 5], [2, 18], [1, 20]];
+  for (const [si, [count, activeDaysAgo]] of learned.entries()) {
+    await completeLessons({
+      classId: cls.id, studentId: students[si].id, count,
+      attemptedQuizId: si < attempts.length ? quiz.id : null, activeAt: daysAgo(activeDaysAgo),
+    });
   }
-  await prisma.contentProgress.create({ data: { contentId: doc1.id, studentId: students[0].id, completed: true, lastPositionSec: 0 } });
 
   // 4 Bài tập cho WEB01
   const asg1 = await prisma.assignment.create({
@@ -361,7 +386,7 @@ async function main() {
     ["Khóa chính (PRIMARY KEY) có đặc điểm nào sau đây?", ["Cho phép NULL", "Có thể trùng lặp", "Duy nhất và không NULL", "Chỉ áp dụng cho kiểu INT"], 2],
     ["Lệnh SQL nào dùng để xóa toàn bộ cấu trúc bảng khỏi database?", ["DELETE TABLE", "DROP TABLE", "TRUNCATE TABLE", "REMOVE TABLE"], 1],
   ];
-  await createQuizWithQuestions(
+  const { quiz: sqlQuiz, questionRows: sqlRows } = await createQuizWithQuestions(
     dbCh2.id,
     2,
     { title: "Trắc nghiệm SQL cơ bản & nâng cao", timeLimitMin: 15, passScore: 60, maxAttempts: 2, shuffleQuestions: true, showAnswers: true },
@@ -370,6 +395,22 @@ async function main() {
   await prisma.content.create({
     data: { moduleId: dbCh3.id, type: "DOCUMENT", title: "Bài 3.1: Các dạng chuẩn 1NF, 2NF, 3NF, BCNF & B-Tree Index", orderIndex: 1, document: { create: { fileUrl: SAMPLE_PDF, fileType: "application/pdf" } } },
   });
+
+  // Bài làm và nội dung đã học của sv1..sv4 (trên 5 nội dung): [số câu đúng, số nội dung]
+  const dbLearned = [[4, 4], [3, 3], [3, 2], [2, 1]];
+  for (const [si, [nCorrect, count]] of dbLearned.entries()) {
+    const studentId = students[si].id;
+    const score = (nCorrect / sqlBank.length) * 100;
+    const startedAt = daysAgo(2 + si);
+    await prisma.quizAttempt.create({
+      data: {
+        quizId: sqlQuiz.id, studentId, classId: cls2.id, answers: answerSet(sqlRows, nCorrect),
+        score, passed: score >= 60, startedAt, submittedAt: new Date(startedAt.getTime() + 8 * 60 * 1000),
+      },
+    });
+    await completeLessons({ classId: cls2.id, studentId, count, attemptedQuizId: sqlQuiz.id, activeAt: startedAt });
+    await prisma.enrollment.update({ where: { classId_studentId: { classId: cls2.id, studentId } }, data: { avgScore: score } });
+  }
 
   const dbAsg1 = await prisma.assignment.create({
     data: {
