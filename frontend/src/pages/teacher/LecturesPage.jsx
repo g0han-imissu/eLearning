@@ -246,6 +246,7 @@ export default function TeacherLecturesPage() {
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Button size="sm" variant="outline" onClick={() => openCreateContent(mod.id, 'VIDEO')}><FileVideo size={14} className="text-blue-300" />Video</Button>
                       <Button size="sm" variant="outline" onClick={() => openCreateContent(mod.id, 'DOCUMENT')}><FileText size={14} className="text-orange-300" />Tài liệu</Button>
+                      <Button size="sm" variant="outline" onClick={() => openCreateContent(mod.id, 'QUIZ')}><ClipboardList size={14} className="text-violet-300" />Bài kiểm</Button>
                       <button onClick={() => openEditChapter(mod)} className="p-2 text-slate-400 hover:text-indigo-300 hover:bg-indigo-500/10 rounded-lg transition-colors" title="Sửa chương"><Pencil size={15} /></button>
                       <button onClick={() => setConfirm({ type: 'module', item: mod })} className="p-2 text-slate-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors" title="Xoá chương"><Trash2 size={15} /></button>
                     </div>
@@ -279,7 +280,7 @@ export default function TeacherLecturesPage() {
                       })}
                     </div>
                   ) : (
-                    <p className="text-sm text-slate-500 text-center py-6">Chương này chưa có tài liệu. Nhấn <span className="text-slate-300 font-medium">Video</span> hoặc <span className="text-slate-300 font-medium">Tài liệu</span> để thêm.</p>
+                    <p className="text-sm text-slate-500 text-center py-6">Chương này chưa có tài liệu. Nhấn <span className="text-slate-300 font-medium">Video</span>, <span className="text-slate-300 font-medium">Tài liệu</span> hoặc <span className="text-slate-300 font-medium">Bài kiểm</span> để thêm.</p>
                   )}
                 </div>
               ))}
@@ -331,6 +332,12 @@ export default function TeacherLecturesPage() {
                 <FileUploadZone type="DOCUMENT" existingUrl={form.fileUrl} uploading={uploading} setUploading={setUploading} uploadProgress={uploadProgress} setUploadProgress={setUploadProgress}
                   onUploaded={(data) => setForm(f => ({ ...f, fileUrl: data.url, fileType: data.fileType || '', fileSize: data.fileSize }))} />
               </div>
+            )}
+
+            {contentType === 'QUIZ' && !isEdit && (
+              <p className="text-xs text-slate-500 bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-3">
+                Sau khi lưu, bấm biểu tượng <ListChecks size={13} className="inline -mt-0.5 text-violet-300" /> cạnh bài kiểm vừa tạo để soạn câu hỏi và cài đặt kỳ thi (thời gian làm bài, điểm đạt, hạn nộp, số lượt làm, xáo câu hỏi...).
+              </p>
             )}
 
             <div className="flex justify-end gap-2.5 pt-2">
